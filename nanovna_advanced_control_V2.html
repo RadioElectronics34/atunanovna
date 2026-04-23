@@ -1,0 +1,4629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NanoVNA Advanced Control</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --panel: #ffffff;
+      --panel-2: #eef3fb;
+      --text: #162033;
+      --muted: #5f6f8b;
+      --accent: #59a5ff;
+      --good: #39d98a;
+      --warn: #ffb020;
+      --bad: #ff5d5d;
+      --grid: rgba(60, 74, 96, 0.34);
+      --border: rgba(60, 74, 96, 0.26);
+      --shadow: 0 14px 34px rgba(27, 39, 71, 0.10);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #f8fbff 0%, #edf3fa 100%);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 1.9rem;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 960px;
+      line-height: 1.45;
+    }
+
+    .pillbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .pill {
+      background: rgba(89, 165, 255, 0.14);
+      border: 1px solid rgba(89, 165, 255, 0.24);
+      color: #19406c;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    .leftcol, .rightcol {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 250, 255, 0.98) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2, .card h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .row.one { grid-template-columns: 1fr; }
+    .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(95, 111, 139, 0.22);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: 0.18s ease;
+    }
+
+    button {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid rgba(95, 111, 139, 0.22);
+      background: linear-gradient(180deg, rgba(89, 165, 255, 0.22), rgba(89, 165, 255, 0.12));
+      color: var(--text);
+      padding: 12px 14px;
+      min-height: 48px;
+      font-size: 0.86rem;
+      line-height: 1.2;
+      font-weight: 600;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+      outline: none;
+      transition: 0.18s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    input:focus, select:focus, textarea:focus, button:focus {
+      border-color: rgba(89, 165, 255, 0.75);
+      box-shadow: 0 0 0 3px rgba(89, 165, 255, 0.18);
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button.secondary {
+      background: rgba(236, 242, 250, 0.95);
+    }
+    button.good {
+      background: linear-gradient(180deg, rgba(57, 217, 138, 0.20), rgba(57, 217, 138, 0.10));
+    }
+    button.warn {
+      background: linear-gradient(180deg, rgba(255, 176, 32, 0.20), rgba(255, 176, 32, 0.10));
+    }
+    button.bad {
+      background: linear-gradient(180deg, rgba(255, 93, 93, 0.20), rgba(255, 93, 93, 0.10));
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(245, 248, 253, 0.96);
+      border: 1px solid rgba(95, 111, 139, 0.16);
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bad);
+      flex: 0 0 auto;
+      box-shadow: 0 0 0 3px rgba(255, 93, 93, 0.12);
+    }
+
+    .dot.connected {
+      background: var(--good);
+      box-shadow: 0 0 0 3px rgba(57, 217, 138, 0.12);
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .toolbar button {
+      width: auto;
+      min-width: 132px;
+      max-width: 100%;
+      flex: 1 1 132px;
+    }
+
+    .chart-card {
+      padding: 0;
+      overflow: visible;
+    }
+
+    .chart-head {
+      padding: 18px 18px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .mode-group {
+      display: inline-flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .mode-group button {
+      width: auto;
+      min-width: 124px;
+      max-width: 100%;
+      flex: 1 1 124px;
+      padding: 12px 14px;
+      min-height: 50px;
+    }
+
+    .mode-group button.active {
+      border-color: rgba(89, 165, 255, 0.8);
+      box-shadow: 0 0 0 3px rgba(89, 165, 255, 0.14);
+    }
+
+    .chart-wrap {
+      padding: 0 16px 16px;
+      overflow: visible;
+    }
+
+    canvas {
+      width: 100%;
+      height: 600px;
+      display: block;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.995), rgba(246, 249, 255, 0.995));
+      border-top: 1px solid rgba(60, 74, 96, 0.24);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .stat {
+      background: rgba(245, 248, 253, 0.96);
+      border: 1px solid rgba(95, 111, 139, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat .k {
+      color: var(--muted);
+      font-size: 0.8rem;
+      margin-bottom: 6px;
+    }
+
+    .stat .v {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .marker-box {
+      background: rgba(245, 248, 253, 0.96);
+      border: 1px solid rgba(95, 111, 139, 0.16);
+      border-radius: 14px;
+      padding: 14px;
+      line-height: 1.55;
+    }
+
+    .log {
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      background: rgba(245, 247, 252, 0.98);
+      border: 1px solid rgba(159, 176, 215, 0.12);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 200px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(95, 111, 139, 0.14);
+      text-align: left;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .small {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .mini-stat {
+      background: rgba(245, 248, 253, 0.96);
+      border: 1px solid rgba(95, 111, 139, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .mini-stat .k {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+
+    .mini-stat .v {
+      font-size: 0.96rem;
+      line-height: 1.3;
+      font-weight: 700;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    #generatorModeInfo {
+      font-size: 0.78rem;
+      line-height: 1.16;
+      letter-spacing: -0.01em;
+    }
+
+    .live-strip {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(89, 165, 255, 0.10);
+      border: 1px solid rgba(89, 165, 255, 0.16);
+      color: #19406c;
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 1180px) {
+      .grid, .split {
+        grid-template-columns: 1fr;
+      }
+      .stats, .mini-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .row, .row.three {
+        grid-template-columns: 1fr;
+      }
+      .stats, .mini-stats {
+        grid-template-columns: 1fr;
+      }
+      canvas { height: 420px; }
+    }
+  
+    body.soft-protected { -webkit-user-select:none; -moz-user-select:none; -ms-user-select:none; user-select:none; }
+    body.soft-protected input,
+    body.soft-protected textarea,
+    body.soft-protected [contenteditable="true"] { -webkit-user-select:text; -moz-user-select:text; -ms-user-select:text; user-select:text; }
+    .protect-badge {
+      display:inline-flex; align-items:center; gap:8px; margin-top:8px; padding:8px 12px;
+      border:1px solid #cbd5e1; background:#f8fafc; color:#334155; border-radius:12px; font-size:12px;
+    }
+    .protect-badge strong { color:#0f172a; }
+
+    @media (max-width: 700px) {
+      button {
+        font-size: 0.82rem;
+        min-height: 46px;
+        padding: 11px 12px;
+      }
+
+      .toolbar button, .mode-group button {
+        min-width: calc(50% - 10px);
+        flex-basis: calc(50% - 10px);
+      }
+    }
+
+  
+.ready-freq-label{font-size:.92em !important;line-height:1.15;white-space:normal;word-break:break-word;}
+
+
+.band-preset button,.band-preset .value,.preset-readout{font-size:.92em !important;line-height:1.15;}
+
+
+    #generatorFreqInfo {
+      font-size: 0.76rem !important;
+      line-height: 1.08 !important;
+      letter-spacing: -0.01em;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+
+    .smith-comment{
+      margin-top:10px;
+      padding:12px 14px;
+      border:1px solid rgba(95,111,139,0.22);
+      border-radius:12px;
+      background:#f8fbff;
+      line-height:1.42;
+    }
+    .smith-comment strong{font-weight:700;}
+    .smith-comment ul{
+      margin:8px 0 0 18px;
+      padding:0;
+    }
+    .smith-comment li{
+      margin:4px 0;
+    }
+
+
+    .langbar{
+      margin-top:12px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .langbar label{
+      font-size:0.86rem;
+      color:var(--muted);
+      font-weight:700;
+    }
+    .langbar select{
+      min-width:92px;
+      padding:4px 8px;
+      height:30px;
+      border-radius:9px;
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--text);
+      font-size:0.80rem;
+      line-height:1;
+      box-shadow:0 4px 10px rgba(27,39,71,0.05);
+    }
+
+
+    .aux-panel{
+      margin-top:14px;
+      padding-top:12px;
+      border-top:1px solid rgba(95,111,139,0.16);
+    }
+    .toolbar-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .mini-actions{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .mini-btn{
+      padding:8px 12px;
+      min-height:38px;
+      font-size:0.88rem;
+    }
+    .marker-mini-table th,
+    .marker-mini-table td{
+      font-size:0.86rem;
+      padding:8px 10px;
+      white-space:nowrap;
+    }
+    .marker-mini-table tr.active-row{
+      background:rgba(31,111,209,0.08);
+    }
+    .marker-mini-table tr{
+      cursor:pointer;
+    }
+    .badge{
+      display:inline-block;
+      margin-left:6px;
+      padding:2px 6px;
+      border-radius:999px;
+      font-size:0.72rem;
+      font-weight:700;
+      background:rgba(31,111,209,0.10);
+      color:#1f6fd1;
+      vertical-align:middle;
+    }
+    .finder-grid{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:10px;
+      margin-top:8px;
+    }
+    .finder-card{
+      border:1px solid rgba(95,111,139,0.18);
+      border-radius:12px;
+      background:#f8fbff;
+      padding:10px 12px;
+    }
+    .finder-card .k{
+      margin-bottom:6px;
+    }
+    .finder-card .v{
+      font-size:0.96rem;
+      font-weight:700;
+      line-height:1.25;
+      white-space:normal;
+      overflow-wrap:anywhere;
+    }
+    .mask-row{
+      margin-top:8px;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    .mask-row input[type="number"]{
+      width:110px;
+    }
+    .checkbox-inline{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      font-size:0.92rem;
+      color:var(--muted);
+      font-weight:700;
+    }
+    .mask-help{
+      color:var(--muted);
+      font-size:0.86rem;
+      line-height:1.35;
+    }
+    @media (max-width: 960px){
+      .finder-grid{grid-template-columns:1fr;}
+    }
+
+
+
+    /* safe visual polish */
+    body {
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1520px;
+      padding: 18px 22px 30px;
+    }
+
+    .hero {
+      padding: 20px 22px;
+      border: 1px solid rgba(60, 74, 96, 0.16);
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.90), rgba(248,251,255,0.96));
+      box-shadow: 0 12px 28px rgba(27,39,71,0.08);
+    }
+
+    .hero-note {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      padding: 18px;
+      box-shadow: 0 16px 32px rgba(27,39,71,0.08);
+    }
+
+    .card h2, .card h3 {
+      letter-spacing: 0.01em;
+    }
+
+    .toolbar button,
+    .mode-group button {
+      box-shadow: 0 6px 12px rgba(27,39,71,0.06);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 18px rgba(27,39,71,0.09);
+    }
+
+    input, select, textarea {
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+    }
+
+    .chart-card {
+      overflow: visible;
+    }
+
+    .chart-head {
+      position: sticky;
+      top: 0;
+      z-index: 8;
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(247,250,255,0.96));
+      border-bottom: 1px solid rgba(60, 74, 96, 0.14);
+      backdrop-filter: blur(6px);
+      border-top-left-radius: var(--radius);
+      border-top-right-radius: var(--radius);
+    }
+
+    .chart-wrap {
+      padding-top: 12px;
+    }
+
+    .split {
+      align-items: start;
+    }
+
+    .marker-box {
+      position: sticky;
+      top: 84px;
+      max-height: calc(100vh - 116px);
+      overflow: auto;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+    }
+
+    table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #f7faff;
+      box-shadow: inset 0 -1px 0 rgba(95,111,139,0.12);
+    }
+
+    tbody tr:nth-child(even) td {
+      background: rgba(246, 249, 255, 0.72);
+    }
+
+    .log {
+      max-height: 320px;
+    }
+
+    .small {
+      line-height: 1.45;
+    }
+
+    @media (max-width: 1180px) {
+      .marker-box {
+        position: static;
+        max-height: none;
+      }
+      .chart-head {
+        position: static;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .wrap {
+        padding: 14px;
+      }
+      .hero {
+        padding: 16px;
+      }
+    }
+
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after{
+      content:"";
+      position:absolute;
+      inset:auto -10% -35% auto;
+      width:360px;
+      height:360px;
+      border-radius:50%;
+      background: radial-gradient(circle, rgba(89,165,255,0.18), rgba(89,165,255,0.00) 68%);
+      pointer-events:none;
+    }
+    .hero p{
+      margin-top: 10px;
+      font-size: 0.98rem;
+    }
+    .section-note{
+      margin: -4px 0 12px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.45;
+    }
+    .card h2, .card h3{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .card h2::before, .card h3::before{
+      content:"";
+      width:10px;
+      height:10px;
+      border-radius:50%;
+      background: linear-gradient(180deg, rgba(89,165,255,0.9), rgba(89,165,255,0.45));
+      box-shadow: 0 0 0 4px rgba(89,165,255,0.12);
+      flex:0 0 auto;
+    }
+    .hero-status-strip{
+      display:grid;
+      grid-template-columns: repeat(4, minmax(0,1fr));
+      gap:10px;
+      margin-top:14px;
+    }
+    .hero-status{
+      border:1px solid rgba(60,74,96,0.14);
+      border-radius:14px;
+      background: rgba(255,255,255,0.84);
+      padding:10px 12px;
+      box-shadow: 0 8px 20px rgba(27,39,71,0.05);
+    }
+    .hero-status .k{
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+    .hero-status .v{
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+    .toolbar button.primary-strong{
+      background: linear-gradient(180deg, rgba(31,111,209,0.18), rgba(31,111,209,0.10));
+      border-color: rgba(31,111,209,0.22);
+    }
+    .mini-actions .mini-btn{
+      min-width: 128px;
+    }
+    .marker-toolbar-meta{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .marker-count{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      border:1px solid rgba(31,111,209,0.16);
+      background: rgba(31,111,209,0.08);
+      color:#1f6fd1;
+      padding:4px 10px;
+      border-radius:999px;
+      font-weight:700;
+    }
+    .marker-mini-table td{
+      vertical-align: middle;
+    }
+    .chart-head .small{
+      max-width: 780px;
+    }
+    .toolbar button:disabled,
+    .mode-group button:disabled{
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+    @media (max-width: 980px){
+      .hero-status-strip{
+        grid-template-columns: repeat(2, minmax(0,1fr));
+      }
+    }
+    @media (max-width: 680px){
+      .hero-status-strip{
+        grid-template-columns: 1fr;
+      }
+      .mini-actions .mini-btn{
+        min-width: calc(50% - 8px);
+        flex: 1 1 calc(50% - 8px);
+      }
+    }
+
+
+    .marker-box {
+      position: sticky;
+      top: 12px;
+      overflow: visible;
+    }
+
+    .graph-table-wrap,
+    .marker-table-wrap {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+
+    .marker-box table {
+      table-layout: fixed;
+      word-break: break-word;
+    }
+
+    .marker-mini-table th,
+    .marker-mini-table td {
+      font-size: 0.82rem;
+      padding: 8px 6px;
+    }
+
+    @media (max-width: 1180px) {
+      .split {
+        grid-template-columns: 1fr;
+      }
+      .marker-box {
+        position: static;
+        top: auto;
+      }
+    }
+
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>NanoVNA Advanced HTML Control Panel</h1>
+        <div class="hero-note"><strong>Tayfun Bilgic</strong> · <strong>Ali Faruk Acar</strong> · <strong>Ufuk Ozben</strong></div>
+        <div class="langbar">
+          <label id="langLabel" for="langSelect">Language</label>
+          <select id="langSelect" aria-label="Language selector">
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+          </select>
+        </div>
+        <p>
+          SWR, Return Loss, and Phase tracking; common amateur band presets; manual frequency entry; calibration workflow;
+          chart view; raw command sending; and CSV export. It connects to a real device in a browser that supports Web Serial,
+          and can also run in demo mode when needed.
+        </p>
+        
+        <div class="hero-status-strip">
+          <div class="hero-status">
+            <div class="k">Interface</div>
+            <div class="v" id="heroUiState">Ready</div>
+          </div>
+          <div class="hero-status">
+            <div class="k">Connection</div>
+            <div class="v" id="heroConnState">Idle</div>
+          </div>
+          <div class="hero-status">
+            <div class="k">Measurement</div>
+            <div class="v" id="heroMeasurementState">S11</div>
+          </div>
+          <div class="hero-status">
+            <div class="k">Markers</div>
+            <div class="v" id="heroMarkerState">0 / 5</div>
+          </div>
+        </div>
+
+        <div class="pillbar">
+          <div class="pill">S11 / S21 based measurement and graph tools</div>
+          <div class="pill">Amateur band presets</div>
+          <div class="pill">Calibration commands</div>
+          <div class="pill">Real-time live reading</div>
+          <div class="pill">Manual start / stop / single frequency</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div class="leftcol">
+        <section class="card">
+          <h2>Connection</h2>
+          <div class="section-note">Connect to a real NanoVNA with Web Serial or use Demo Mode for interface testing.</div>
+          <div class="status">
+            <div class="dot" id="statusDot"></div>
+            <div>
+              <div id="statusText">Not connected</div>
+              <div class="small" id="statusSub">Start with Web Serial or demo mode.</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="baudRate">Baud Rate</label>
+              <select id="baudRate">
+                <option value="9600">9600</option>
+                <option value="115200" selected>115200</option>
+                <option value="230400">230400</option>
+              </select>
+            </div>
+            <div>
+              <label for="deviceFilter">Port Filter</label>
+              <select id="deviceFilter">
+                <option value="all" selected>All ports</option>
+                <option value="stm32">STM32 CDC (0x0483)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <button id="connectBtn" class="primary-strong">Connect to Device</button>
+            <button class="secondary" id="disconnectBtn">Disconnect</button>
+            <button class="warn" id="demoBtn">Demo Mode</button>
+          </div>
+          <div class="muted">
+            Note: When the connection opens, the NanoVNA shell prompt is verified first; then scan is used, or sweep + frequencies + data 0 as a fallback if needed.
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Frequency and Bands</h2>
+          <div class="section-note">Set the sweep range manually, use amateur band presets, or work at a single target frequency.</div>
+          <div class="row one">
+            <div>
+              <label for="bandPreset">Amateur Band Preset</label>
+              <select id="bandPreset"></select>
+            </div>
+          </div>
+          <div class="row three">
+            <div>
+              <label for="customBandName">Custom Band Name</label>
+              <input id="customBandName" type="text" value="Custom Band" />
+            </div>
+            <div>
+              <label for="customBandStartMHz">Custom Start (MHz)</label>
+              <input id="customBandStartMHz" type="number" min="0.001" step="0.001" value="14.000" />
+            </div>
+            <div>
+              <label for="customBandStopMHz">Custom Stop (MHz)</label>
+              <input id="customBandStopMHz" type="number" min="0.001" step="0.001" value="14.350" />
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="secondary" id="addCustomBandBtn">Add Custom Band</button>
+          </div>
+          <div class="small">You can add your own start and stop frequency range to the Amateur Band Preset list.</div>
+          <div class="row">
+            <div>
+              <label for="startMHz">Start (MHz)</label>
+              <input id="startMHz" type="number" min="0.001" step="0.001" value="14.000" />
+            </div>
+            <div>
+              <label for="stopMHz">Stop (MHz)</label>
+              <input id="stopMHz" type="number" min="0.001" step="0.001" value="14.350" />
+            </div>
+          </div>
+          <div class="row three">
+            <div>
+              <label for="manualFreqMHz">Single Frequency (MHz)</label>
+              <input id="manualFreqMHz" type="number" min="0.001" step="0.001" value="14.175" />
+            </div>
+            <div>
+              <label for="centerMHz">Merkez (MHz)</label>
+              <input id="centerMHz" type="number" min="0.001" step="0.001" value="14.175" />
+            </div>
+            <div>
+              <label for="spanKHz">Span (kHz)</label>
+              <input id="spanKHz" type="number" min="1" step="1" value="350" />
+            </div>
+          </div>
+          <div class="row three">
+            <div>
+              <label for="points">Nokta</label>
+              <input id="points" type="number" min="11" max="4001" step="1" value="101" />
+            </div>
+            <div>
+              <label for="smoothVal">Smooth</label>
+              <input id="smoothVal" type="number" min="0" max="20" step="1" value="0" />
+            </div>
+            <div>
+              <label for="powerVal">Power</label>
+              <select id="powerVal">
+                <option value="255" selected>Auto (255)</option>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label for="measurementType">Measurement Type</label>
+              <select id="measurementType">
+                <option value="s11" selected>S11 / CH0 Reflection</option>
+                <option value="s21">S21 / CH1 Transmission</option>
+              </select>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <div class="small">In S21 mode, data is read from CH1. You can also start single-frequency CW output below if needed.</div>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="secondary" id="applyBandBtn">Apply Band</button>
+            <button class="secondary" id="applyCenterSpanBtn">Merkez/Span Uygula</button>
+            <button class="secondary" id="copyManualBtn">Apply Single Frequency</button>
+            <button class="secondary" id="applyRfBtn">Send RF Settings</button>
+            <button class="good" id="scanBtn">Start Sweep</button>
+            <button class="good" id="continuousSweepStartBtn">Start Continuous Sweep</button>
+            <button class="warn" id="continuousSweepStopBtn">Stop Continuous Sweep</button>
+          </div>
+          <div class="small" id="activeBandInfo">Selected band: 20m (14.000 - 14.350 MHz)</div>
+          <div class="small" id="sweepLoopStatus" style="margin-top:6px;font-weight:700;color:#5f6f8b;">Continuous Sweep Status: Stopped</div>
+          <div class="live-strip">You can enter the start/stop range manually, calculate it from center/span, enter a single frequency for live reading, or run a continuous sweep loop over the same range.</div>
+          <div class="small">Continuous sweep mode repeatedly scans the selected start/stop range using the refresh interval below.</div>
+        </section>
+
+        <section class="card">
+          <h2>Live / Single Frequency Measurement</h2>
+          <div class="section-note">Read one point, start live updates, or run CW output while keeping sweep operations isolated.</div>
+          <div class="row">
+            <div>
+              <label for="liveIntervalMs">Refresh Interval (ms)</label>
+              <input id="liveIntervalMs" type="number" min="200" step="100" value="1000" />
+            </div>
+            <div>
+              <label for="livePoints">Dar Scan Nokta</label>
+              <select id="livePoints">
+                <option value="11" selected>11</option>
+                <option value="21">21</option>
+                <option value="51">51</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button class="secondary" id="readSingleBtn">Tek Nokta Oku</button>
+            <button class="good" id="liveStartBtn">Start Live</button>
+            <button class="warn" id="liveStopBtn">Stop Live</button>
+            <button class="secondary" id="startGeneratorBtn">Start CW / Generator</button>
+            <button class="warn" id="stopGeneratorBtn">Stop CW / Generator</button>
+          </div>
+          <div class="small">In live mode, a narrow scan is taken around the entered single frequency and the midpoint is updated in real time. CW/Generator mode provides a fixed output at that same single frequency.</div>
+          <div class="live-strip" id="generatorHelpText">CW mode provides a fixed RF output at the selected single frequency. This section is not a laboratory-grade signal generator; stop CW mode before returning to sweep or live measurement.</div>
+          <div class="mini-stats" style="margin-top:10px;">
+            <div class="mini-stat">
+              <div class="k" style="font-size:0.72rem;">CW Target Frequency</div>
+              <div class="v" id="generatorFreqInfo">-</div>
+            </div>
+            <div class="mini-stat">
+              <div class="k">RF Output</div>
+              <div class="v" id="generatorStateInfo">Pasif</div>
+            </div>
+            <div class="mini-stat">
+              <div class="k">Sweep Restore</div>
+              <div class="v" id="generatorRestoreInfo">Ready</div>
+            </div>
+            <div class="mini-stat">
+              <div class="k">Operating Mode</div>
+              <div class="v" id="generatorModeInfo">Single-frequency CW</div>
+            </div>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <div class="k">Live Frequency</div>
+              <div class="v" id="liveFreq">-</div>
+            </div>
+            <div class="mini-stat">
+              <div class="k" id="liveMetric1Label">Live SWR</div>
+              <div class="v" id="liveSwr">-</div>
+            </div>
+            <div class="mini-stat">
+              <div class="k" id="liveMetric2Label">Live RL</div>
+              <div class="v" id="liveRl">-</div>
+            </div>
+            <div class="mini-stat">
+              <div class="k" id="livePhaseLabel">Live Phase</div>
+              <div class="v" id="livePhase">-</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Calibration</h2>
+          <div class="section-note">Use the guided OPEN / SHORT / LOAD / THRU flow, then save the calibration to a selected slot.</div>
+          <div class="row three">
+            <button id="calOpenBtn">OPEN</button>
+            <button id="calShortBtn">SHORT</button>
+            <button id="calLoadBtn">LOAD</button>
+          </div>
+          <div class="row three">
+            <button id="calThruBtn">THRU</button>
+            <button class="good" id="calDoneBtn">DONE</button>
+            <button class="bad" id="calResetBtn">RESET</button>
+          </div>
+          <div class="row">
+            <div>
+              <label for="saveSlot">Save Slot</label>
+              <select id="saveSlot">
+                <option value="0">Slot 0</option>
+                <option value="1">Slot 1</option>
+                <option value="2">Slot 2</option>
+                <option value="3">Slot 3</option>
+                <option value="4">Slot 4</option>
+              </select>
+            </div>
+            <div>
+              <label>&nbsp;</label>
+              <button class="secondary" id="saveCalBtn">Save Calibration</button>
+            </div>
+          </div>
+          <div class="muted">Typical S11 calibration order: RESET -> OPEN -> SHORT -> LOAD -> DONE -> SAVE.</div>
+        </section>
+
+        <section class="card">
+          <h2>Raw Command / Advanced Control</h2>
+          <div class="section-note">Send direct shell commands only when needed. Normal sweep and marker actions are safer from the main controls.</div>
+          <div class="row one">
+            <div>
+              <label for="rawCommand">Komut</label>
+              <input id="rawCommand" value="info" />
+            </div>
+          </div>
+          <div class="toolbar">
+            <button id="sendRawBtn">Send Command</button>
+            <button class="secondary" id="exportCsvBtn">Export CSV</button>
+            <button class="secondary" id="clearLogBtn">Clear Log</button>
+          </div>
+          <div class="log" id="logBox"></div>
+        </section>
+      </div>
+
+      <div class="rightcol">
+        <section class="card chart-card">
+          <div class="chart-head">
+            <div>
+              <h2 style="margin-bottom:6px;">Graph View</h2>
+              <div class="small">Change graph modes, inspect markers, use Smith Chart, and export the current view as PDF or PNG.</div>
+            </div>
+            <div class="mode-group" id="modeGroup">
+              <button data-mode="swr" class="active">SWR</button>
+              <button data-mode="rl">Return Loss</button>
+              <button data-mode="phase">Phase</button>
+              <button data-mode="magdb">S11 dB</button>
+              <button data-mode="smith">Smith Chart</button>
+              <button class="secondary" id="chartPdfBtn">Export PDF</button>
+              <button class="secondary" id="chartPngBtn">Save PNG</button>
+              <button class="secondary" id="saveSettingsBtn">Save Settings</button>
+              <button class="secondary" id="syncScreenBtn">Sync NanoVNA Screen</button>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#5f6f8b;padding:0 4px; min-height:50px; flex-wrap:wrap;">
+                <input type="checkbox" id="syncDeviceScreen" checked /> Auto sync
+              </label>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <div class="stats">
+              <div class="stat">
+                <div class="k" id="bestMetric1Label">Lowest SWR</div>
+                <div class="v" id="bestSwr">-</div>
+              </div>
+              <div class="stat">
+                <div class="k">Best Frequency</div>
+                <div class="v" id="bestFreq">-</div>
+              </div>
+              <div class="stat">
+                <div class="k" id="bestMetric2Label">Highest Return Loss</div>
+                <div class="v" id="bestRl">-</div>
+              </div>
+              <div class="stat">
+                <div class="k">Point Count</div>
+                <div class="v" id="pointCount">0</div>
+              </div>
+            </div>
+            <div class="split">
+              <div>
+                <canvas id="chartCanvas" width="1100" height="560"></canvas>
+              </div>
+              <div class="marker-box">
+                <h3 style="margin-top:0;">Marker</h3>
+                <div id="markerInfo" class="small">No data yet. Start a sweep or run demo mode.</div>
+                <div id="smithComment" class="small smith-comment"><strong>Smith Chart Comment:</strong> Switch to Smith Chart in S11 mode to see impedance and matching interpretation.</div>
+                <hr style="border:none;border-top:1px solid rgba(95,111,139,0.16);margin:14px 0;" />
+                <h3>First 10 Measurements</h3>
+                <div class="graph-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Frequency</th>
+                        <th id="dataColMetric1Header">SWR</th>
+                        <th id="dataColMetric2Header">RL</th>
+                        <th>Phase</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dataRows"></tbody>
+                  </table>
+                </div>
+                <div class="aux-panel">
+                  <div class="toolbar-row">
+                    <h3 style="margin:0;">Markers 1-5</h3>
+                    <div class="marker-toolbar-meta"><span id="markerCountBadge" class="marker-count">0 / 5</span><span id="markerToolbarHint">Hover to preview, click to store.</span></div>
+                    <div class="mini-actions">
+                      <button type="button" class="secondary mini-btn" id="addMarkerBtn">Add Marker</button>
+                      <button type="button" class="secondary mini-btn" id="clearMarkersBtn">Clear Markers</button>
+                    </div>
+                  </div>
+                  <div id="markerTableHint" class="small" style="margin-top:6px;">Move over the graph to preview a point. Click once to add/select a marker. Add Marker also stores the current preview. Deltas are referenced to M1.</div>
+                  <div class="marker-table-wrap" style="margin-top:8px;">
+                    <table class="marker-mini-table">
+                      <thead>
+                        <tr>
+                          <th>Marker</th>
+                          <th>Frequency</th>
+                          <th>ΔFreq vs M1</th>
+                          <th>dB</th>
+                          <th>ΔdB vs M1</th>
+                          <th>Phase</th>
+                          <th>ΔPhase vs M1</th>
+                        </tr>
+                      </thead>
+                      <tbody id="markerRows"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="aux-panel">
+                  <h3 style="margin:0 0 8px;">Band Min/Max Finder</h3>
+                  <div class="finder-grid">
+                    <div class="finder-card">
+                      <div class="k">Lowest SWR in band</div>
+                      <div class="v" id="bandMinSwr">-</div>
+                    </div>
+                    <div class="finder-card">
+                      <div class="k">Best RL in band</div>
+                      <div class="v" id="bandBestRl">-</div>
+                    </div>
+                    <div class="finder-card">
+                      <div class="k">Best S21 in band</div>
+                      <div class="v" id="bandBestS21">-</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="aux-panel">
+                  <div class="toolbar-row">
+                    <h3 style="margin:0;">Limit Mask</h3>
+                    <label class="checkbox-inline"><input type="checkbox" id="limitMaskEnabled"> Highlight mask</label>
+                  </div>
+                  <div class="mask-row">
+                    <label for="limitMaskSwr">SWR limit</label>
+                    <input type="number" id="limitMaskSwr" min="1.0" step="0.1" value="2.0">
+                    <div id="limitMaskInfo" class="mask-help">Shows SWR points above the threshold in red.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const bands = [
+      { name: '2200m', start: 135700, stop: 137800 },
+      { name: '630m', start: 472000, stop: 479000 },
+      { name: '160m', start: 1800000, stop: 2000000 },
+      { name: '80m', start: 3500000, stop: 3800000 },
+      { name: '60m', start: 5351000, stop: 5367000 },
+      { name: '40m', start: 7000000, stop: 7200000 },
+      { name: '30m', start: 10100000, stop: 10150000 },
+      { name: '20m', start: 14000000, stop: 14350000 },
+      { name: '17m', start: 18068000, stop: 18168000 },
+      { name: '15m', start: 21000000, stop: 21450000 },
+      { name: '12m', start: 24890000, stop: 24990000 },
+      { name: '10m', start: 28000000, stop: 29700000 },
+      { name: '6m', start: 50000000, stop: 54000000 },
+      { name: '4m', start: 70000000, stop: 70500000 },
+      { name: '2m', start: 144000000, stop: 148000000 },
+      { name: '1.25m', start: 222000000, stop: 225000000 },
+      { name: '70cm', start: 430000000, stop: 440000000 },
+      { name: '33cm', start: 902000000, stop: 928000000 },
+      { name: '23cm', start: 1240000000, stop: 1300000000 }
+    ];
+
+    const state = {
+      mode: 'swr',
+      measurementType: 's11',
+      connected: false,
+      demo: false,
+      dataset: [],
+      markerIndex: null,
+      controller: null,
+      liveActive: false,
+      liveTimer: null,
+      liveBusy: false,
+      livePoint: null,
+      sweepLoopActive: false,
+      sweepLoopTimer: null,
+      sweepLoopBusy: false,
+      sweepLoopStopping: false,
+      sweepLoopGeneration: 0,
+      sweepLoopRunPromise: null,
+      uiBusy: false,
+      busyLabel: '',
+      deviceScreenSyncBusy: false,
+      lastDeviceScreenSyncAt: 0,
+      lastBand: bands.find(b => b.name === '20m'),
+      generatorActive: false,
+      generatorRestoreSweep: null,
+      generatorTargetHz: null,
+      markers: [],
+      activeMarkerSlot: 0,
+      previewMarkerIndex: null,
+      limitMaskEnabled: false,
+      limitMaskSwr: 2.0
+    };
+
+    const el = {
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      statusSub: document.getElementById('statusSub'),
+      baudRate: document.getElementById('baudRate'),
+      deviceFilter: document.getElementById('deviceFilter'),
+      measurementType: document.getElementById('measurementType'),
+      bandPreset: document.getElementById('bandPreset'),
+      customBandName: document.getElementById('customBandName'),
+      customBandStartMHz: document.getElementById('customBandStartMHz'),
+      customBandStopMHz: document.getElementById('customBandStopMHz'),
+      addCustomBandBtn: document.getElementById('addCustomBandBtn'),
+      startMHz: document.getElementById('startMHz'),
+      stopMHz: document.getElementById('stopMHz'),
+      manualFreqMHz: document.getElementById('manualFreqMHz'),
+      centerMHz: document.getElementById('centerMHz'),
+      spanKHz: document.getElementById('spanKHz'),
+      points: document.getElementById('points'),
+      smoothVal: document.getElementById('smoothVal'),
+      powerVal: document.getElementById('powerVal'),
+      liveIntervalMs: document.getElementById('liveIntervalMs'),
+      livePoints: document.getElementById('livePoints'),
+      activeBandInfo: document.getElementById('activeBandInfo'),
+      logBox: document.getElementById('logBox'),
+      rawCommand: document.getElementById('rawCommand'),
+      chartCanvas: document.getElementById('chartCanvas'),
+      chartPdfBtn: document.getElementById('chartPdfBtn'),
+      chartPngBtn: document.getElementById('chartPngBtn'),
+      saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      syncScreenBtn: document.getElementById('syncScreenBtn'),
+      syncDeviceScreen: document.getElementById('syncDeviceScreen'),
+      markerInfo: document.getElementById('markerInfo'),
+      smithComment: document.getElementById('smithComment'),
+      markerRows: document.getElementById('markerRows'),
+      addMarkerBtn: document.getElementById('addMarkerBtn'),
+      clearMarkersBtn: document.getElementById('clearMarkersBtn'),
+      markerTableHint: document.getElementById('markerTableHint'),
+      markerCountBadge: document.getElementById('markerCountBadge'),
+      markerToolbarHint: document.getElementById('markerToolbarHint'),
+      heroUiState: document.getElementById('heroUiState'),
+      heroConnState: document.getElementById('heroConnState'),
+      heroMeasurementState: document.getElementById('heroMeasurementState'),
+      heroMarkerState: document.getElementById('heroMarkerState'),
+      bandMinSwr: document.getElementById('bandMinSwr'),
+      bandBestRl: document.getElementById('bandBestRl'),
+      bandBestS21: document.getElementById('bandBestS21'),
+      limitMaskEnabled: document.getElementById('limitMaskEnabled'),
+      limitMaskSwr: document.getElementById('limitMaskSwr'),
+      limitMaskInfo: document.getElementById('limitMaskInfo'),
+      dataColMetric1Header: document.getElementById('dataColMetric1Header'),
+      dataColMetric2Header: document.getElementById('dataColMetric2Header'),
+      dataRows: document.getElementById('dataRows'),
+      bestMetric1Label: document.getElementById('bestMetric1Label'),
+      bestSwr: document.getElementById('bestSwr'),
+      bestFreq: document.getElementById('bestFreq'),
+      bestMetric2Label: document.getElementById('bestMetric2Label'),
+      bestRl: document.getElementById('bestRl'),
+      pointCount: document.getElementById('pointCount'),
+      liveFreq: document.getElementById('liveFreq'),
+      liveSwr: document.getElementById('liveSwr'),
+      liveRl: document.getElementById('liveRl'),
+      livePhase: document.getElementById('livePhase'),
+      liveMetric1Label: document.getElementById('liveMetric1Label'),
+      liveMetric2Label: document.getElementById('liveMetric2Label'),
+      livePhaseLabel: document.getElementById('livePhaseLabel'),
+      startGeneratorBtn: document.getElementById('startGeneratorBtn'),
+      stopGeneratorBtn: document.getElementById('stopGeneratorBtn'),
+      generatorHelpText: document.getElementById('generatorHelpText'),
+      generatorFreqInfo: document.getElementById('generatorFreqInfo'),
+      generatorStateInfo: document.getElementById('generatorStateInfo'),
+      generatorRestoreInfo: document.getElementById('generatorRestoreInfo'),
+      generatorModeInfo: document.getElementById('generatorModeInfo'),
+      continuousSweepStartBtn: document.getElementById('continuousSweepStartBtn'),
+      continuousSweepStopBtn: document.getElementById('continuousSweepStopBtn'),
+      sweepLoopStatus: document.getElementById('sweepLoopStatus')
+    };
+
+    const ctx = el.chartCanvas.getContext('2d');
+    const DEFAULT_BAND_COUNT = bands.length;
+    const STORAGE_KEY = 'nanovna_ui_settings_v2';
+
+    function log(msg) {
+      const stamp = new Date().toLocaleTimeString('tr-TR', { hour12: false });
+      el.logBox.textContent += `[${stamp}] ${msg}\n`;
+      el.logBox.scrollTop = el.logBox.scrollHeight;
+    }
+
+    function setStatus(connected, text, sub = '') {
+      state.connected = connected;
+      el.statusDot.classList.toggle('connected', connected);
+      el.statusText.textContent = text;
+      el.statusSub.textContent = sub;
+      updateGeneratorUi();
+      refreshActionButtons();
+    }
+
+
+    function updateSweepLoopStatus() {
+      if (!el.sweepLoopStatus) return;
+      let label = 'Stopped';
+      let color = '#5f6f8b';
+      if (state.sweepLoopStopping) {
+        label = 'Stopping';
+        color = '#b26b00';
+      } else if (state.sweepLoopActive || state.sweepLoopBusy) {
+        label = 'Running';
+        color = '#0d8f4f';
+      }
+      el.sweepLoopStatus.textContent = `Continuous Sweep Status: ${label}`;
+      el.sweepLoopStatus.style.color = color;
+    }
+
+    function updateGeneratorUi() {
+      if (!el.generatorStateInfo) return;
+      const previewMHz = Number(el.manualFreqMHz?.value || el.centerMHz?.value || el.startMHz?.value || 0);
+      const previewHz = mhzToHz(previewMHz);
+      const hasPreview = Number.isFinite(previewHz) && previewHz > 0;
+      const activeHz = state.generatorTargetHz || null;
+      el.generatorFreqInfo.textContent = activeHz
+        ? formatHz(activeHz)
+        : (hasPreview ? `${formatHz(previewHz)} · Ready` : '-');
+      el.generatorStateInfo.textContent = state.generatorActive ? 'Aktif' : 'Pasif';
+      el.generatorStateInfo.style.color = state.generatorActive ? '#0d8f4f' : '#5f6f8b';
+      el.generatorRestoreInfo.textContent = state.generatorRestoreSweep ? 'Kaydedildi' : 'Ready';
+      if (state.generatorActive) {
+        el.generatorModeInfo.textContent = 'Single-frequency CW (active)';
+      } else {
+        el.generatorModeInfo.textContent = 'Single-frequency CW';
+      }
+      if (el.generatorHelpText) {
+        el.generatorHelpText.textContent = state.generatorActive
+          ? `${formatHz(activeHz || previewHz)} RF output is active. Press "Stop CW / Generator" before returning to measurement or sweep.`
+          : 'CW mode provides a fixed RF output at the selected single frequency. This section is not a laboratory-grade signal generator; stop CW mode before returning to sweep or live measurement.';
+      }
+    }
+
+    function refreshActionButtons() {
+      const hasData = state.dataset.length > 0;
+      const hasDeviceOrDemo = state.demo || !!state.controller;
+      const busy = !!state.uiBusy;
+      const generatorActive = !!state.generatorActive;
+
+      const map = {
+        connectBtn: busy || !!state.controller,
+        disconnectBtn: busy || (!state.controller && !state.demo),
+        demoBtn: busy || state.demo,
+        scanBtn: busy || !hasDeviceOrDemo || generatorActive,
+        readSingleBtn: busy || !hasDeviceOrDemo || generatorActive,
+        applyRfBtn: busy || !hasDeviceOrDemo || generatorActive,
+        sendRawBtn: busy || !hasDeviceOrDemo || generatorActive,
+        calOpenBtn: busy || !state.controller || generatorActive,
+        calShortBtn: busy || !state.controller || generatorActive,
+        calLoadBtn: busy || !state.controller || generatorActive,
+        calThruBtn: busy || !state.controller || generatorActive,
+        calDoneBtn: busy || !state.controller || generatorActive,
+        calResetBtn: busy || !state.controller || generatorActive,
+        saveCalBtn: busy || !state.controller || generatorActive,
+        continuousSweepStartBtn: busy || !hasDeviceOrDemo || state.sweepLoopActive || state.sweepLoopBusy || state.sweepLoopStopping || generatorActive,
+        continuousSweepStopBtn: busy || (!state.sweepLoopActive && !state.sweepLoopBusy && !state.sweepLoopStopping),
+        liveStartBtn: busy || !hasDeviceOrDemo || state.liveActive || generatorActive,
+        liveStopBtn: busy || !state.liveActive,
+        exportCsvBtn: !hasData,
+        chartPdfBtn: !hasData,
+        chartPngBtn: !hasData,
+        addMarkerBtn: !hasData,
+        clearMarkersBtn: !hasData,
+        syncScreenBtn: busy || !state.controller || generatorActive,
+        measurementType: busy || generatorActive,
+        startGeneratorBtn: busy || !state.controller || generatorActive,
+        stopGeneratorBtn: busy || !state.controller || (!state.generatorActive && !state.generatorRestoreSweep)
+      };
+
+      Object.entries(map).forEach(([id, disabled]) => {
+        const node = document.getElementById(id);
+        if (node) node.disabled = !!disabled;
+      });
+      updateGeneratorUi();
+      updateSweepLoopStatus();
+    }
+
+    function setUiBusy(flag, label = '') {
+      state.uiBusy = !!flag;
+      state.busyLabel = flag ? String(label || '') : '';
+      if (flag) {
+        el.statusSub.textContent = state.busyLabel ? `${state.busyLabel}...` : 'Operation in progress...';
+      } else if (state.connected) {
+        el.statusSub.textContent = state.generatorActive
+          ? `CW / generator-like single-frequency output active${state.generatorTargetHz ? ` (${formatHz(state.generatorTargetHz)})` : ''}.`
+          : (state.demo
+            ? 'Generating synthetic data.'
+            : 'Real device active. Command shell verified and ready to accept commands.');
+      }
+      refreshActionButtons();
+    }
+
+    async function guardedOperation(label, fn) {
+      if (state.uiBusy) {
+        throw new Error(`Another operation is in progress${state.busyLabel ? `: ${state.busyLabel}` : ''}`);
+      }
+      setUiBusy(true, label);
+      try {
+        return await fn();
+      } finally {
+        setUiBusy(false);
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function hzToMHz(hz) {
+      return hz / 1e6;
+    }
+
+    function mhzToHz(mhz) {
+      return Math.round(Number(mhz) * 1e6);
+    }
+
+    function formatHz(hz) {
+      if (!Number.isFinite(hz)) return '-';
+      if (hz >= 1e9) return `${(hz / 1e9).toFixed(3)} GHz`;
+      if (hz >= 1e6) return `${(hz / 1e6).toFixed(3)} MHz`;
+      if (hz >= 1e3) return `${(hz / 1e3).toFixed(3)} kHz`;
+      return `${hz.toFixed(0)} Hz`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    function collectSettings() {
+      return {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        mode: state.mode,
+        measurementType: state.measurementType,
+        selectedBandName: bands[Number(el.bandPreset.value)]?.name || state.lastBand?.name || '20m',
+        startMHz: el.startMHz.value,
+        stopMHz: el.stopMHz.value,
+        manualFreqMHz: el.manualFreqMHz.value,
+        centerMHz: el.centerMHz.value,
+        spanKHz: el.spanKHz.value,
+        points: el.points.value,
+        smoothVal: el.smoothVal.value,
+        powerVal: el.powerVal.value,
+        liveIntervalMs: el.liveIntervalMs.value,
+        livePoints: el.livePoints.value,
+        customBandName: el.customBandName.value,
+        customBandStartMHz: el.customBandStartMHz.value,
+        customBandStopMHz: el.customBandStopMHz.value,
+        rawCommand: el.rawCommand.value,
+        saveSlot: document.getElementById('saveSlot').value,
+        baudRate: el.baudRate.value,
+        deviceFilter: el.deviceFilter.value,
+        syncDeviceScreen: !!el.syncDeviceScreen?.checked,
+        limitMaskEnabled: !!el.limitMaskEnabled?.checked,
+        limitMaskSwr: el.limitMaskSwr?.value || '2.0',
+        customBands: bands.slice(DEFAULT_BAND_COUNT)
+      };
+    }
+
+    function persistSettings(showMessage = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(collectSettings()));
+        if (showMessage) log('Settings saved to the browser.');
+      } catch (err) {
+        if (showMessage) {
+          log(`Settings save error: ${err.message}`);
+          alert(`Settings could not be saved: ${err.message}`);
+        }
+      }
+    }
+
+    function restoreSettings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved.customBands)) {
+          for (const band of saved.customBands) {
+            if (!band || typeof band.name !== 'string') continue;
+            const start = Number(band.start);
+            const stop = Number(band.stop);
+            if (!(start > 0) || !(stop > start)) continue;
+            if (!bands.some(existing => existing.name === band.name)) {
+              bands.push({ name: band.name, start, stop });
+            }
+          }
+        }
+        populateBands(saved.selectedBandName || null);
+        const fieldMap = {
+          startMHz: el.startMHz,
+          stopMHz: el.stopMHz,
+          manualFreqMHz: el.manualFreqMHz,
+          centerMHz: el.centerMHz,
+          spanKHz: el.spanKHz,
+          points: el.points,
+          smoothVal: el.smoothVal,
+          powerVal: el.powerVal,
+          liveIntervalMs: el.liveIntervalMs,
+          livePoints: el.livePoints,
+          customBandName: el.customBandName,
+          customBandStartMHz: el.customBandStartMHz,
+          customBandStopMHz: el.customBandStopMHz,
+          rawCommand: el.rawCommand,
+          saveSlot: document.getElementById('saveSlot'),
+          baudRate: el.baudRate,
+          deviceFilter: el.deviceFilter,
+          limitMaskSwr: el.limitMaskSwr
+        };
+        Object.entries(fieldMap).forEach(([key, node]) => {
+          if (saved[key] != null && node) node.value = saved[key];
+        });
+        if (saved.mode && ['swr', 'rl', 'phase', 'magdb', 'smith'].includes(saved.mode)) {
+          state.mode = saved.mode;
+        }
+        if (saved.measurementType && ['s11', 's21'].includes(saved.measurementType)) {
+          state.measurementType = saved.measurementType;
+          if (el.measurementType) el.measurementType.value = state.measurementType;
+        }
+        if (el.limitMaskEnabled) {
+          el.limitMaskEnabled.checked = !!saved.limitMaskEnabled;
+          state.limitMaskEnabled = !!saved.limitMaskEnabled;
+        }
+        if (saved.limitMaskSwr != null) {
+          state.limitMaskSwr = Number(saved.limitMaskSwr) || 2.0;
+          if (el.limitMaskSwr) el.limitMaskSwr.value = String(saved.limitMaskSwr);
+        }
+        document.querySelectorAll('#modeGroup button[data-mode]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+        const hasExplicitSweep = saved.startMHz != null && saved.stopMHz != null;
+        if (hasExplicitSweep) {
+          el.startMHz.value = saved.startMHz;
+          el.stopMHz.value = saved.stopMHz;
+          if (saved.centerMHz != null) el.centerMHz.value = saved.centerMHz;
+          if (saved.manualFreqMHz != null) el.manualFreqMHz.value = saved.manualFreqMHz;
+          if (saved.spanKHz != null) el.spanKHz.value = saved.spanKHz;
+        } else {
+          syncDerivedFrequenciesFromSweep();
+        }
+        const selectedBand = bands.find(b => b.name === saved.selectedBandName);
+        if (selectedBand) {
+          state.lastBand = selectedBand;
+          el.activeBandInfo.textContent = `Selected band: ${selectedBand.name} (${hzToMHz(selectedBand.start).toFixed(3)} - ${hzToMHz(selectedBand.stop).toFixed(3)} MHz)`;
+        }
+        log('Saved settings loaded.');
+        return true;
+      } catch (err) {
+        log(`Could not load saved settings: ${err.message}`);
+        return false;
+      }
+    }
+
+    function modeLabel(mode) {
+      if (mode === 'swr') return 'SWR';
+      if (mode === 'rl') return 'Return Loss';
+      if (mode === 'magdb') return state.measurementType === 's21' ? 'S21 dB' : 'S11 dB';
+      if (mode === 'smith') return 'Smith Chart';
+      return 'Phase';
+    }
+
+    function measurementLabel() {
+      return state.measurementType === 's21' ? 'S21 / CH1 Transmission' : 'S11 / CH0 Reflection';
+    }
+
+    function measurementDataIndex() {
+      return state.measurementType === 's21' ? 1 : 0;
+    }
+
+    function isS21Mode() {
+      return state.measurementType === 's21';
+    }
+
+    function deviceTraceMode(mode) {
+      if (mode === 'swr') return 'swr';
+      if (mode === 'phase') return 'phase';
+      if (mode === 'smith') return 'smith';
+      return 'logmag';
+    }
+
+    function updateMeasurementUi() {
+      const s21 = isS21Mode();
+      if (s21 && (state.mode === 'swr' || state.mode === 'rl' || state.mode === 'smith')) {
+        state.mode = 'magdb';
+      }
+      const swrBtn = document.querySelector('#modeGroup button[data-mode="swr"]');
+      const rlBtn = document.querySelector('#modeGroup button[data-mode="rl"]');
+      const magBtn = document.querySelector('#modeGroup button[data-mode="magdb"]');
+      const smithBtn = document.querySelector('#modeGroup button[data-mode="smith"]');
+      if (swrBtn) swrBtn.disabled = s21;
+      if (rlBtn) rlBtn.disabled = s21;
+      if (smithBtn) smithBtn.disabled = s21;
+      if (magBtn) magBtn.textContent = s21 ? 'S21 dB' : 'S11 dB';
+      if (el.liveMetric1Label) el.liveMetric1Label.textContent = s21 ? 'Live S21' : 'Live SWR';
+      if (el.liveMetric2Label) el.liveMetric2Label.textContent = s21 ? 'Live |S21|' : 'Live RL';
+      if (el.livePhaseLabel) el.livePhaseLabel.textContent = 'Live Phase';
+      if (el.bestMetric1Label) el.bestMetric1Label.textContent = s21 ? 'Highest S21' : 'Lowest SWR';
+      if (el.bestMetric2Label) el.bestMetric2Label.textContent = s21 ? 'Highest |S21|' : 'Highest Return Loss';
+      if (el.dataColMetric1Header) el.dataColMetric1Header.textContent = s21 ? 'S21 dB' : 'SWR';
+      if (el.dataColMetric2Header) el.dataColMetric2Header.textContent = s21 ? '|S21|' : 'RL';
+      document.querySelectorAll('#modeGroup button[data-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+      if (s21) state.limitMaskEnabled = false;
+      if (el.limitMaskEnabled) {
+        el.limitMaskEnabled.checked = !!state.limitMaskEnabled;
+        el.limitMaskEnabled.disabled = s21;
+      }
+      if (el.limitMaskSwr) el.limitMaskSwr.disabled = s21 || !state.limitMaskEnabled;
+      updateSmithComment(state.dataset[state.markerIndex] || state.dataset[0] || null);
+      updateBandExtremaFinder();
+      renderMarkerTable();
+    }
+
+    function isAutoDeviceScreenSyncEnabled() {
+      return !!(el.syncDeviceScreen && el.syncDeviceScreen.checked);
+    }
+
+
+    function currentMarkerPoint() {
+      if (Number.isInteger(state.markerIndex) && state.dataset[state.markerIndex]) {
+        return state.dataset[state.markerIndex];
+      }
+      if (!state.dataset.length) return null;
+      const preferred = bestDisplayPoint(state.dataset) || state.dataset[0];
+      const idx = state.dataset.indexOf(preferred);
+      if (idx >= 0) state.markerIndex = idx;
+      return preferred || null;
+    }
+
+    async function syncNanoVnaScreenFromUi(options = {}) {
+      const { silent = false, includeMarker = true, force = false } = options;
+      if (!state.controller || state.demo) return false;
+      if (state.generatorActive && !force) return false;
+      if (!force && !isAutoDeviceScreenSyncEnabled()) return false;
+      if (state.deviceScreenSyncBusy) return false;
+      const now = Date.now();
+      if (!force && now - state.lastDeviceScreenSyncAt < 250) return false;
+
+      let sweepCfg;
+      try {
+        sweepCfg = getSweepConfig();
+      } catch (_) {
+        return false;
+      }
+
+      const markerPoint = includeMarker ? currentMarkerPoint() : null;
+      state.deviceScreenSyncBusy = true;
+      try {
+        const ok = await state.controller.syncDeviceScreen({
+          mode: state.mode,
+          measurementType: state.measurementType,
+          startHz: sweepCfg.startHz,
+          stopHz: sweepCfg.stopHz,
+          points: sweepCfg.points,
+          markerIndex: markerPoint ? state.markerIndex : null,
+          markerFreqHz: null
+        });
+        state.lastDeviceScreenSyncAt = Date.now();
+        if (ok && !silent) {
+          log(`NanoVNA screen synced: ${measurementLabel()} / ${modeLabel(state.mode)}, ${formatHz(sweepCfg.startHz)} - ${formatHz(sweepCfg.stopHz)}`);
+        }
+        return ok;
+      } catch (err) {
+        if (!silent) log(`NanoVNA screen sync warning: ${err.message}`);
+        return false;
+      } finally {
+        state.deviceScreenSyncBusy = false;
+      }
+    }
+
+    function populateBands(selectedName = null) {
+      const preferredName = selectedName || state.lastBand?.name || bands[7]?.name;
+      let selectedIndex = bands.findIndex(b => b.name === preferredName);
+      if (selectedIndex < 0) selectedIndex = bands.findIndex(b => b.name === '20m');
+      if (selectedIndex < 0) selectedIndex = 0;
+      el.bandPreset.innerHTML = bands
+        .map((b, i) => `<option value="${i}" ${i === selectedIndex ? 'selected' : ''}>${b.name} (${formatHz(b.start)} - ${formatHz(b.stop)})</option>`)
+        .join('');
+      applyBandPreset(true);
+    }
+
+    function applyBandPreset(silent = false) {
+      const band = bands[Number(el.bandPreset.value)];
+      if (!band) return;
+      state.lastBand = band;
+      el.startMHz.value = hzToMHz(band.start).toFixed(3);
+      el.stopMHz.value = hzToMHz(band.stop).toFixed(3);
+      el.customBandName.value = band.name.startsWith('Custom Band') ? band.name : el.customBandName.value;
+      el.customBandStartMHz.value = hzToMHz(band.start).toFixed(3);
+      el.customBandStopMHz.value = hzToMHz(band.stop).toFixed(3);
+      syncDerivedFrequenciesFromSweep();
+      el.activeBandInfo.textContent = `Selected band: ${band.name} (${hzToMHz(band.start).toFixed(3)} - ${hzToMHz(band.stop).toFixed(3)} MHz)`;
+      if (!silent) log(`Band applied: ${band.name}`);
+      syncNanoVnaScreenFromUi({ silent: true, includeMarker: false });
+    }
+
+    function addCustomBandPreset() {
+      const startHz = mhzToHz(el.customBandStartMHz.value);
+      const stopHz = mhzToHz(el.customBandStopMHz.value);
+      if (!(startHz > 0) || !(stopHz > startHz)) {
+        throw new Error('Enter valid start and stop frequencies for the custom band.');
+      }
+      const baseName = (el.customBandName.value || 'Custom Band').trim() || 'Custom Band';
+      let finalName = baseName;
+      let suffix = 2;
+      while (bands.some(b => b.name === finalName)) {
+        finalName = `${baseName} ${suffix}`;
+        suffix += 1;
+      }
+      const newBand = { name: finalName, start: startHz, stop: stopHz };
+      bands.push(newBand);
+      state.lastBand = newBand;
+      populateBands(finalName);
+      el.customBandName.value = finalName;
+      log(`Custom band added: ${finalName} (${hzToMHz(startHz).toFixed(3)} - ${hzToMHz(stopHz).toFixed(3)} MHz)`);
+    }
+
+    function syncDerivedFrequenciesFromSweep() {
+      const startHz = mhzToHz(el.startMHz.value);
+      const stopHz = mhzToHz(el.stopMHz.value);
+      if (!(startHz > 0 && stopHz > startHz)) return;
+      const centerHz = Math.round((startHz + stopHz) / 2);
+      const spanHz = Math.max(1, stopHz - startHz);
+      el.centerMHz.value = hzToMHz(centerHz).toFixed(3);
+      el.manualFreqMHz.value = hzToMHz(centerHz).toFixed(3);
+      el.spanKHz.value = (spanHz / 1e3).toFixed(1).replace(/\.0$/, '');
+    }
+
+    function applyCenterSpanToSweep(silent = false) {
+      const centerHz = mhzToHz(el.centerMHz.value);
+      const spanHz = Math.round(Number(el.spanKHz.value) * 1e3);
+      if (!(centerHz > 0 && spanHz > 0)) {
+        alert('Check the center and span values.');
+        return false;
+      }
+      const startHz = Math.max(1, Math.round(centerHz - spanHz / 2));
+      const stopHz = Math.max(startHz + 1, Math.round(centerHz + spanHz / 2));
+      el.startMHz.value = hzToMHz(startHz).toFixed(3);
+      el.stopMHz.value = hzToMHz(stopHz).toFixed(3);
+      el.manualFreqMHz.value = hzToMHz(centerHz).toFixed(3);
+      if (!silent) log(`Center/span applied: center=${formatHz(centerHz)}, span=${formatHz(spanHz)}`);
+      syncNanoVnaScreenFromUi({ silent: true, includeMarker: false });
+      return true;
+    }
+
+    function applyManualFrequencyToSweep(silent = false) {
+      const freqHz = mhzToHz(el.manualFreqMHz.value);
+      const spanHz = Math.max(1, Math.round(Number(el.spanKHz.value) * 1e3) || 1000);
+      if (!(freqHz > 0)) {
+        alert('Check the single frequency value.');
+        return false;
+      }
+      el.centerMHz.value = hzToMHz(freqHz).toFixed(3);
+      const startHz = Math.max(1, Math.round(freqHz - spanHz / 2));
+      const stopHz = Math.max(startHz + 1, Math.round(freqHz + spanHz / 2));
+      el.startMHz.value = hzToMHz(startHz).toFixed(3);
+      el.stopMHz.value = hzToMHz(stopHz).toFixed(3);
+      if (!silent) log(`Single frequency applied: ${formatHz(freqHz)} (span ${formatHz(spanHz)})`);
+      syncNanoVnaScreenFromUi({ silent: true, includeMarker: false });
+      return true;
+    }
+
+    function getLiveConfig() {
+      const freqHz = mhzToHz(el.manualFreqMHz.value);
+      const spanHz = Math.max(10, Math.round(Number(el.spanKHz.value) * 1e3) || 1000);
+      const rawPoints = Math.max(11, Math.min(401, Number(el.livePoints.value) || 11));
+      const points = rawPoints % 2 === 0 ? rawPoints + 1 : rawPoints;
+      const intervalMs = Math.max(200, Number(el.liveIntervalMs.value) || 1000);
+      if (!(freqHz > 0)) {
+        throw new Error('Invalid single frequency value.');
+      }
+      return { freqHz, spanHz, points, intervalMs };
+    }
+
+    function updateLiveSummary(point) {
+      state.livePoint = point || null;
+      if (!point) {
+        el.liveFreq.textContent = '-';
+        el.liveSwr.textContent = '-';
+        el.liveRl.textContent = '-';
+        el.livePhase.textContent = '-';
+        return;
+      }
+      el.liveFreq.textContent = formatHz(point.freq);
+      el.liveSwr.textContent = point.swr.toFixed(3);
+      el.liveRl.textContent = `${point.rl.toFixed(2)} dB`;
+      el.livePhase.textContent = `${point.phase.toFixed(2)}°`;
+    }
+
+    function extractNumericTokens(line) {
+      const matches = String(line).match(/[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?/g);
+      return matches ? matches.map(Number).filter(Number.isFinite) : [];
+    }
+
+    function normalizeCommandResponse(rawText, cmd) {
+      let text = String(rawText || '').replace(/\0/g, '').replace(/\r/g, '');
+      text = text.replace(/ch>\s*$/g, '');
+      const cmdTrimmed = String(cmd || '').trim();
+      const lines = text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .filter(line => !/^ch>\s*$/i.test(line))
+        .filter(line => line !== cmdTrimmed)
+        .filter(line => line !== `ch> ${cmdTrimmed}`)
+        .filter(line => line !== `> ${cmdTrimmed}`)
+        .filter(line => !/^error:\s*none$/i.test(line));
+      return lines;
+    }
+
+    class NanoVNASerial {
+      constructor() {
+        this.port = null;
+        this.encoder = new TextEncoder();
+        this.decoder = new TextDecoder();
+        this.commandChain = Promise.resolve();
+        this.lastPromptAt = 0;
+      }
+
+      async connect() {
+        if (!('serial' in navigator)) {
+          throw new Error('This browser does not support Web Serial. Try a Chromium-based browser.');
+        }
+        if (!window.isSecureContext) {
+          throw new Error('For Web Serial, the page must be opened in a secure context. Use HTTPS or localhost.');
+        }
+        const filterMode = el.deviceFilter.value;
+        const options = {};
+        if (filterMode === 'stm32') {
+          options.filters = [{ usbVendorId: 0x0483 }];
+        }
+        this.port = await navigator.serial.requestPort(options);
+        await this.port.open({
+          baudRate: Number(el.baudRate.value),
+          dataBits: 8,
+          stopBits: 1,
+          parity: 'none',
+          flowControl: 'none',
+          bufferSize: 65536
+        });
+
+        await sleep(250);
+        await this.flushInput(250).catch(() => {});
+        const synced = await this.ensurePrompt();
+        if (!synced) {
+          throw new Error('Could not get the NanoVNA shell prompt. Check that the device is running firmware with serial shell support and that the correct port is selected.');
+        }
+
+        let probe = [];
+        try {
+          probe = await this.execute('info', 5000, { skipEnsure: true });
+        } catch (err) {
+          probe = await this.execute('version', 5000, { skipEnsure: true }).catch(() => []);
+        }
+        this.lastPromptAt = Date.now();
+        return probe;
+      }
+
+      async disconnect() {
+        if (!this.port) return;
+        try {
+          await this.flushInput(100).catch(() => {});
+          await this.port.close();
+        } finally {
+          this.port = null;
+          this.lastPromptAt = 0;
+        }
+      }
+
+      async withLock(fn) {
+        const prev = this.commandChain;
+        let release;
+        this.commandChain = new Promise(resolve => { release = resolve; });
+        await prev.catch(() => {});
+        try {
+          return await fn();
+        } finally {
+          release();
+        }
+      }
+
+      async writeRaw(text) {
+        if (!this.port?.writable) throw new Error('Serial port is not writable.');
+        const writer = this.port.writable.getWriter();
+        try {
+          await writer.write(this.encoder.encode(text));
+        } finally {
+          writer.releaseLock();
+        }
+      }
+
+      promptSeen(buffer) {
+        return /ch>\s*$/.test(String(buffer || ''));
+      }
+
+      async flushInput(idleMs = 120, maxMs = 500) {
+        if (!this.port?.readable) return '';
+        const reader = this.port.readable.getReader();
+        let buffer = '';
+        const started = Date.now();
+        let lastDataAt = Date.now();
+        try {
+          while ((Date.now() - started) < maxMs && (Date.now() - lastDataAt) < idleMs) {
+            const result = await Promise.race([
+              reader.read(),
+              sleep(40).then(() => ({ timeout: true }))
+            ]);
+            if (result && result.value) {
+              buffer += this.decoder.decode(result.value, { stream: true });
+              lastDataAt = Date.now();
+            }
+            if (result && result.done) break;
+          }
+        } finally {
+          reader.releaseLock();
+        }
+        return buffer;
+      }
+
+      async readUntilPrompt(timeoutMs = 6000, { allowPartial = false } = {}) {
+        if (!this.port?.readable) throw new Error('Serial port is not readable.');
+        const reader = this.port.readable.getReader();
+        let buffer = '';
+        const started = Date.now();
+        try {
+          while ((Date.now() - started) < timeoutMs) {
+            const result = await Promise.race([
+              reader.read(),
+              sleep(120).then(() => ({ timeout: true }))
+            ]);
+            if (result && result.value) {
+              buffer += this.decoder.decode(result.value, { stream: true });
+              if (this.promptSeen(buffer)) {
+                this.lastPromptAt = Date.now();
+                break;
+              }
+            }
+            if (result && result.done) break;
+          }
+        } finally {
+          reader.releaseLock();
+        }
+        if (!this.promptSeen(buffer) && !allowPartial) {
+          throw new Error('No shell prompt received from the device. The command may not have been processed or the firmware responded differently.');
+        }
+        return buffer;
+      }
+
+      async ensurePrompt() {
+        if (!this.port) throw new Error('Port is not open.');
+        if (Date.now() - this.lastPromptAt < 1200) return true;
+        const wakeups = ['\r', '\r\n', '\n', '\r'];
+        for (const wake of wakeups) {
+          await this.flushInput(60, 150).catch(() => {});
+          await this.writeRaw(wake);
+          const raw = await this.readUntilPrompt(1500, { allowPartial: true }).catch(() => '');
+          if (this.promptSeen(raw)) {
+            this.lastPromptAt = Date.now();
+            return true;
+          }
+        }
+        return false;
+      }
+
+      async _execute(cmd, timeoutMs = 8000, options = {}) {
+        if (!this.port) throw new Error('Port is not open.');
+        const { skipEnsure = false } = options;
+        if (!skipEnsure) {
+          const ready = await this.ensurePrompt();
+          if (!ready) {
+            throw new Error('NanoVNA command shell is not ready.');
+          }
+        }
+        await this.flushInput(60, 120).catch(() => {});
+        await this.writeRaw(`${cmd}\r`);
+        const raw = await this.readUntilPrompt(timeoutMs);
+        return normalizeCommandResponse(raw, cmd);
+      }
+
+      async execute(cmd, timeoutMs = 8000, options = {}) {
+        return this.withLock(() => this._execute(cmd, timeoutMs, options));
+      }
+
+      async applyRfOptions() {
+        await this.execute(`smooth ${Number(el.smoothVal.value)}`);
+        await this.execute(`power ${Number(el.powerVal.value)}`);
+      }
+
+
+      async tryCommands(commandSets) {
+        const errors = [];
+        for (const set of commandSets) {
+          try {
+            for (const cmd of set) {
+              await this._execute(cmd, 5000, { skipEnsure: false });
+            }
+            return true;
+          } catch (err) {
+            errors.push(err.message);
+          }
+        }
+        if (errors.length) {
+          throw new Error(errors.join(' | '));
+        }
+        return false;
+      }
+
+      async syncDeviceScreen({ mode, measurementType = 's11', startHz, stopHz, points, markerIndex = null, markerFreqHz = null }) {
+        return this.withLock(async () => {
+          const ready = await this.ensurePrompt();
+          if (!ready) throw new Error('Command shell is not ready for the NanoVNA screen.');
+
+          const traceMode = deviceTraceMode(mode);
+          const traceChannel = measurementType === 's21' ? 1 : 0;
+          const wantsSmith = mode === 'smith' && measurementType !== 's21';
+          const safePoints = Math.max(1, Math.min(101, Number(points) || 101));
+          const baseSweep = `sweep ${startHz} ${stopHz} ${safePoints}`;
+
+          const commandSets = [];
+          const addTraceSet = (formatCmd, channelFirst = true, extras = []) => {
+            const seq = [baseSweep, 'trace 0'];
+            if (channelFirst) {
+              seq.push(`trace 0 channel ${traceChannel}`);
+              if (formatCmd) seq.push(`trace 0 ${formatCmd}`);
+            } else {
+              if (formatCmd) seq.push(`trace 0 ${formatCmd}`);
+              seq.push(`trace 0 channel ${traceChannel}`);
+            }
+            extras.forEach(cmd => seq.push(cmd));
+            commandSets.push(seq);
+          };
+
+          if (wantsSmith) {
+            addTraceSet('smith', true);
+            addTraceSet('smith', false);
+            addTraceSet('format smith', true);
+            addTraceSet('format smith', false);
+            addTraceSet(null, true);
+          } else if (mode === 'swr' && measurementType !== 's21') {
+            const swrExtras = [
+              [],
+              ['trace 0 refpos 18'],
+              ['trace 0 refpos 180'],
+              ['trace 0 refpos 18', 'trace 0 scale 1'],
+              ['trace 0 refpos 180', 'trace 0 scale 10']
+            ];
+            for (const extras of swrExtras) {
+              addTraceSet('swr', true, extras);
+              addTraceSet('swr', false, extras);
+              addTraceSet('format swr', true, extras);
+              addTraceSet('format swr', false, extras);
+            }
+            addTraceSet(null, true);
+          } else {
+            addTraceSet(traceMode, true);
+            addTraceSet(traceMode, false);
+            addTraceSet(`format ${traceMode}`, true);
+            addTraceSet(`format ${traceMode}`, false);
+            addTraceSet(null, true);
+          }
+
+          const ok = await this.tryCommands(commandSets);
+
+          if (ok && Number.isInteger(markerIndex) && markerIndex >= 0) {
+            const idx0 = Math.max(0, Math.min(safePoints - 1, markerIndex));
+            const idx1 = Math.max(1, Math.min(safePoints, markerIndex + 1));
+            const markerSets = [
+              ['marker 1 on', `marker 1 ${idx0}`],
+              ['marker 1 on', `marker 1 ${idx1}`],
+              ['marker 1', `marker 1 ${idx0}`],
+              ['marker 1', `marker 1 ${idx1}`],
+              [`marker 1 ${idx0}`],
+              [`marker 1 ${idx1}`]
+            ];
+            try {
+              await this.tryCommands(markerSets);
+            } catch (_) {
+              // marker command syntax varies by firmware; ignore marker-only failures
+            }
+          }
+          return ok;
+        });
+      }
+
+      async scan(startHz, stopHz, points, dataIndex = 0) {
+        return this.withLock(async () => {
+          const ready = await this.ensurePrompt();
+          if (!ready) {
+            throw new Error('NanoVNA could not be prepared before scanning.');
+          }
+
+          let resumeNeeded = false;
+          const errors = [];
+          try {
+            try {
+              await this._execute('pause', 3000, { skipEnsure: true });
+              resumeNeeded = true;
+            } catch (err) {
+              errors.push(`pause: ${err.message}`);
+            }
+
+            const scanAttempts = dataIndex === 1 ? [
+              async () => {
+                await this._execute(`sweep ${startHz} ${stopHz} ${points}`, 6000, { skipEnsure: true });
+                const freqLines = await this._execute('frequencies', 20000, { skipEnsure: true });
+                const dataLines = await this._execute('data 1', 20000, { skipEnsure: true });
+                return sanitizeDataset(parseFrequencyAndData(freqLines, dataLines), { startHz, stopHz, points });
+              }
+            ] : [
+              async () => {
+                const lines = await this._execute(`scan ${startHz} ${stopHz} ${points} 3`, 25000, { skipEnsure: true });
+                return sanitizeDataset(parseScanLines(lines), { startHz, stopHz, points });
+              },
+              async () => {
+                const lines = await this._execute(`scan ${startHz} ${stopHz} ${points}`, 25000, { skipEnsure: true });
+                return sanitizeDataset(parseScanLines(lines), { startHz, stopHz, points });
+              },
+              async () => {
+                await this._execute(`sweep ${startHz} ${stopHz} ${points}`, 6000, { skipEnsure: true });
+                const freqLines = await this._execute('frequencies', 20000, { skipEnsure: true });
+                const dataLines = await this._execute(`data ${dataIndex}`, 20000, { skipEnsure: true });
+                return sanitizeDataset(parseFrequencyAndData(freqLines, dataLines), { startHz, stopHz, points });
+              }
+            ];
+
+            for (const attempt of scanAttempts) {
+              try {
+                const parsed = await attempt();
+                if (parsed.length) return parsed;
+              } catch (err) {
+                errors.push(err.message);
+              }
+            }
+            throw new Error(errors.join(' | ') || 'Scan data could not be received.');
+          } finally {
+            if (resumeNeeded) {
+              try {
+                await this._execute('resume', 3000, { skipEnsure: true });
+              } catch (e) {
+                log(`Warning: resume failed: ${e.message}`);
+              }
+            }
+          }
+        });
+      }
+
+      async calibrate(step) {
+        return this.execute(`cal ${step}`);
+      }
+
+      async save(slot) {
+        return this.execute(`save ${slot}`);
+      }
+
+      async startGenerator(freqHz) {
+        return this.withLock(async () => {
+          const ready = await this.ensurePrompt();
+          if (!ready) throw new Error('Command shell not ready for CW output.');
+
+          const pointVariants = [101, 11, 3, 2, 1];
+          const commandSets = [];
+          for (const pts of pointVariants) {
+            commandSets.push([`pause`, `sweep ${freqHz} ${freqHz} ${pts}`]);
+          }
+          commandSets.push(
+            [`pause`, `freq ${freqHz}`],
+            [`sweep ${freqHz} ${freqHz} 101`, `pause`],
+            [`sweep ${freqHz} ${freqHz} 11`, `pause`],
+            [`sweep ${freqHz} ${freqHz} 1`, `pause`],
+            [`freq ${freqHz}`, `pause`],
+            [`sweep ${freqHz} ${freqHz} 101`],
+            [`sweep ${freqHz} ${freqHz} 11`],
+            [`sweep ${freqHz} ${freqHz} 1`],
+            [`freq ${freqHz}`]
+          );
+          return this.tryCommands(commandSets);
+        });
+      }
+
+      async stopGenerator(restoreCfg = null) {
+        return this.withLock(async () => {
+          const ready = await this.ensurePrompt().catch(() => false);
+          const haveRestore = !!(restoreCfg && Number.isFinite(restoreCfg.startHz) && Number.isFinite(restoreCfg.stopHz) && Number.isFinite(restoreCfg.points));
+          if (!ready && !haveRestore) {
+            throw new Error('CW output could not be stopped: device shell is not ready.');
+          }
+
+          const commandSets = [];
+          if (haveRestore) {
+            const sweepRestore = `sweep ${restoreCfg.startHz} ${restoreCfg.stopHz} ${restoreCfg.points}`;
+            commandSets.push(
+              ['resume', sweepRestore],
+              [sweepRestore, 'resume'],
+              [sweepRestore],
+              ['resume']
+            );
+          } else {
+            commandSets.push(['resume']);
+          }
+
+          try {
+            return await this.tryCommands(commandSets);
+          } catch (err) {
+            if (haveRestore) {
+              const sweepRestore = `sweep ${restoreCfg.startHz} ${restoreCfg.stopHz} ${restoreCfg.points}`;
+              try {
+                await this._execute(sweepRestore, 5000, { skipEnsure: false });
+                return true;
+              } catch (_) {
+                // ignore and rethrow the original command-set failure
+              }
+            }
+            throw err;
+          }
+        });
+      }
+    }
+
+    function parseScanLines(lines) {
+      const parsed = [];
+      for (const line of lines) {
+        const nums = extractNumericTokens(line);
+        if (nums.length < 3) continue;
+
+        let freq = nums[0];
+        let re = nums[1];
+        let im = nums[2];
+
+        // Bazı firmware sürümleri satır başına sıra numarası da ekler:
+        // index freq re im
+        // Bu durumda gerçek frekans ikinci sayıdadır.
+        if (nums.length >= 4 && Math.abs(nums[0]) < 1000000 && Math.abs(nums[1]) >= 1000000) {
+          freq = nums[1];
+          re = nums[2];
+          im = nums[3];
+        }
+
+        if (!(freq > 0) || ![re, im].every(Number.isFinite)) continue;
+        parsed.push(enrichPoint(freq, re, im));
+      }
+      if (!parsed.length) {
+        throw new Error('Could not parse scan output.');
+      }
+      return parsed;
+    }
+
+    function parseFrequencyLines(lines) {
+      const freqs = [];
+      for (const line of lines) {
+        const nums = extractNumericTokens(line);
+        if (!nums.length) continue;
+
+        let freq = nums[0];
+        // Bazı firmware sürümlerinde çıktı şu biçimde olabilir: index freq
+        if (nums.length >= 2 && Math.abs(nums[0]) < 1000000 && Math.abs(nums[1]) >= 1000000) {
+          freq = nums[1];
+        }
+
+        if (freq > 0) freqs.push(freq);
+      }
+      if (!freqs.length) {
+        throw new Error('Could not parse frequencies output.');
+      }
+      return freqs;
+    }
+
+    function parseDataLines(lines) {
+      const pairs = [];
+      for (const line of lines) {
+        const nums = extractNumericTokens(line);
+        if (nums.length < 2) continue;
+        const re = nums[nums.length - 2];
+        const im = nums[nums.length - 1];
+        if (![re, im].every(Number.isFinite)) continue;
+        pairs.push({ re, im });
+      }
+      if (!pairs.length) {
+        throw new Error('Could not parse data 0 output.');
+      }
+      return pairs;
+    }
+
+    function parseFrequencyAndData(freqLines, dataLines) {
+      const freqs = parseFrequencyLines(freqLines);
+      const pairs = parseDataLines(dataLines);
+      const count = Math.min(freqs.length, pairs.length);
+      if (!count) {
+        throw new Error('Frequency and data lists do not match.');
+      }
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        out.push(enrichPoint(freqs[i], pairs[i].re, pairs[i].im));
+      }
+      return out;
+    }
+
+    function enrichPoint(freq, re, im) {
+      const rawMag = Math.sqrt(re * re + im * im);
+      const gammaMag = Math.min(rawMag, 0.999999);
+      const swr = gammaMag >= 0.999999 ? 99 : (1 + gammaMag) / (1 - gammaMag);
+      const rl = gammaMag <= 1e-9 ? 99 : -20 * Math.log10(gammaMag);
+      const magdb = rawMag <= 1e-12 ? -120 : 20 * Math.log10(rawMag);
+      const phase = Math.atan2(im, re) * 180 / Math.PI;
+      return { freq, re, im, mag: rawMag, swr, rl, magdb, phase };
+    }
+
+    function sanitizeDataset(data, options = {}) {
+      const arr = Array.isArray(data) ? data.filter(p => p && Number.isFinite(p.freq) && Number.isFinite(p.re) && Number.isFinite(p.im)) : [];
+      if (!arr.length) return [];
+
+      const startHz = Number(options.startHz);
+      const stopHz = Number(options.stopHz);
+      const expectedPoints = Number(options.points) || arr.length;
+      const hasRange = Number.isFinite(startHz) && Number.isFinite(stopHz) && stopHz > startHz;
+      const span = hasRange ? (stopHz - startHz) : 0;
+      const minAllowed = hasRange ? Math.max(1, startHz - Math.max(1000, span * 0.10)) : 1;
+      const maxAllowed = hasRange ? (stopHz + Math.max(1000, span * 0.10)) : Number.POSITIVE_INFINITY;
+
+      let cleaned = arr.filter(p => p.freq >= minAllowed && p.freq <= maxAllowed);
+      if (!cleaned.length) cleaned = arr.slice();
+
+      const monotonic = [];
+      let lastFreq = -Infinity;
+      for (const p of cleaned) {
+        if (p.freq > lastFreq) {
+          monotonic.push(p);
+          lastFreq = p.freq;
+        }
+      }
+      if (monotonic.length >= Math.max(3, Math.floor(expectedPoints * 0.6))) {
+        cleaned = monotonic;
+      }
+
+      if (hasRange && cleaned.length >= 2) {
+        const filtered = cleaned.filter((p, idx) => {
+          if (idx === 0) return true;
+          const prev = cleaned[idx - 1];
+          const step = p.freq - prev.freq;
+          return step > 0 && step < Math.max(span, (span / Math.max(1, expectedPoints - 1)) * 5);
+        });
+        if (filtered.length >= Math.max(3, Math.floor(expectedPoints * 0.6))) {
+          cleaned = filtered;
+        }
+      }
+
+      if (hasRange && cleaned.length && (cleaned[0].freq < minAllowed || cleaned[0].freq > maxAllowed)) {
+        cleaned = cleaned.filter(p => p.freq >= minAllowed && p.freq <= maxAllowed);
+      }
+
+      if (hasRange && cleaned.length) {
+        const first = cleaned[0];
+        const expectedFirstStep = expectedPoints > 1 ? span / (expectedPoints - 1) : 0;
+        if (expectedFirstStep > 0 && Math.abs(first.freq - startHz) > Math.max(expectedFirstStep * 3, 5000) && cleaned.length > 1) {
+          const withoutFirst = cleaned.slice(1);
+          if (withoutFirst.length >= Math.max(3, Math.floor(expectedPoints * 0.6))) {
+            cleaned = withoutFirst;
+          }
+        }
+      }
+
+      return cleaned;
+    }
+
+    function createDemoDataset(startHz, stopHz, points, measurementType = state.measurementType) {
+      const out = [];
+      const span = Math.max(stopHz - startHz, 1);
+      const center = (startHz + stopHz) / 2;
+      const resonances = [
+        { f: center - span * 0.18, depth: 0.42, width: span * 0.05 },
+        { f: center + span * 0.08, depth: 0.62, width: span * 0.025 }
+      ];
+
+      for (let i = 0; i < points; i++) {
+        const freq = startHz + (span * i) / (points - 1);
+        let mag = measurementType === 's21' ? 0.72 : 0.86;
+        for (const r of resonances) {
+          const g = Math.exp(-Math.pow((freq - r.f) / r.width, 2));
+          mag -= (measurementType === 's21' ? r.depth * 0.55 : r.depth) * g;
+        }
+        mag = Math.max(0.01, Math.min(measurementType === 's21' ? 0.98 : 0.97, mag + 0.025 * Math.sin(i / 15)));
+        const phase = -110 + 220 * ((freq - startHz) / span) + 28 * Math.sin(i / 21);
+        const re = mag * Math.cos(phase * Math.PI / 180);
+        const im = mag * Math.sin(phase * Math.PI / 180);
+        out.push(enrichPoint(freq, re, im));
+      }
+      return out;
+    }
+
+
+    function uiLang() {
+      return ((document.getElementById('langSelect')?.value) || 'en').toLowerCase() === 'tr' ? 'tr' : 'en';
+    }
+
+    function t(en, tr) {
+      return uiLang() === 'tr' ? tr : en;
+    }
+
+    function pointDbValue(point) {
+      if (!point) return NaN;
+      return Number.isFinite(point.magdb) ? point.magdb : NaN;
+    }
+
+    function nearestIndexByFrequency(freq) {
+      if (!state.dataset.length || !Number.isFinite(freq)) return 0;
+      let bestIdx = 0;
+      let bestDelta = Infinity;
+      state.dataset.forEach((p, i) => {
+        const d = Math.abs((p.freq || 0) - freq);
+        if (d < bestDelta) {
+          bestDelta = d;
+          bestIdx = i;
+        }
+      });
+      return bestIdx;
+    }
+
+    
+    function resolvedMarkerIndex() {
+      if (state.dataset.length) {
+        if (Number.isInteger(state.previewMarkerIndex) && state.dataset[state.previewMarkerIndex]) return state.previewMarkerIndex;
+        if (Array.isArray(state.markers) && state.markers.length) {
+          const slot = Math.min(Math.max(0, state.activeMarkerSlot || 0), state.markers.length - 1);
+          const idx = state.markers[slot]?.index;
+          if (Number.isInteger(idx) && state.dataset[idx]) return idx;
+        }
+        if (Number.isInteger(state.markerIndex) && state.dataset[state.markerIndex]) return state.markerIndex;
+        return bestDisplayPoint(state.dataset);
+      }
+      return null;
+    }
+
+function syncMarkersToDataset() {
+      if (!state.dataset.length) {
+        state.markers = [];
+        state.activeMarkerSlot = 0;
+        state.previewMarkerIndex = null;
+        state.markerIndex = null;
+        return;
+      }
+      if (!Array.isArray(state.markers)) state.markers = [];
+      state.markers = state.markers
+        .map(marker => {
+          const seedFreq = Number(marker?.freq);
+          const idx = Number.isInteger(marker?.index) && state.dataset[marker.index]
+            ? marker.index
+            : nearestIndexByFrequency(seedFreq);
+          const p = state.dataset[idx] || null;
+          return p ? { index: idx, freq: p.freq } : null;
+        })
+        .filter(Boolean)
+        .slice(0, 5);
+
+      if (!state.markers.length) {
+        state.activeMarkerSlot = 0;
+        const fallback = resolvedMarkerIndex();
+        state.markerIndex = Number.isInteger(fallback) ? fallback : bestDisplayPoint(state.dataset);
+        state.previewMarkerIndex = state.markerIndex;
+        return;
+      }
+
+      state.activeMarkerSlot = Math.min(Math.max(0, state.activeMarkerSlot || 0), state.markers.length - 1);
+      const active = state.markers[state.activeMarkerSlot];
+      if (active && state.dataset[active.index]) {
+        state.markerIndex = active.index;
+        state.previewMarkerIndex = active.index;
+      }
+    }
+
+
+    function markerCountText() {
+      const count = Array.isArray(state.markers) ? state.markers.length : 0;
+      return `${count} / 5`;
+    }
+
+    function updateHeroStatus() {
+      if (el.heroUiState) {
+        const uiText = state.operationLock
+          ? t('Busy', 'Meşgul')
+          : (state.demoMode ? t('Demo Ready', 'Demo Hazır') : t('Ready', 'Hazır'));
+        el.heroUiState.textContent = uiText;
+      }
+      if (el.heroConnState) {
+        let conn = t('Idle', 'Boşta');
+        if (state.demoMode) conn = t('Demo', 'Demo');
+        else if (state.port && state.reader && state.writer) conn = t('Connected', 'Bağlı');
+        el.heroConnState.textContent = conn;
+      }
+      if (el.heroMeasurementState) {
+        let mode = isS21Mode() ? 'S21' : 'S11';
+        if (state.mode === 'smith') mode += ' · Smith';
+        else if (state.mode === 'swr') mode += ' · SWR';
+        else if (state.mode === 'rl') mode += ' · RL';
+        else if (state.mode === 'phase') mode += ' · Phase';
+        else if (state.mode === 'magdb') mode += ' · dB';
+        el.heroMeasurementState.textContent = mode;
+      }
+      const markerText = markerCountText();
+      if (el.heroMarkerState) el.heroMarkerState.textContent = markerText;
+      if (el.markerCountBadge) el.markerCountBadge.textContent = markerText;
+      if (el.markerToolbarHint) {
+        el.markerToolbarHint.textContent = t(
+          'Hover to preview, click to store or select.',
+          'Önizleme için üzerine gelin, kaydetmek veya seçmek için tıklayın.'
+        );
+      }
+    }
+
+    function addMarkerAtIndex(idx, options = {}) {
+      const { fromClick = false, forceSelect = false } = options;
+      if (!state.dataset.length) {
+        log(t('Run a sweep or demo mode before adding a marker.', 'Marker eklemeden önce sweep veya demo modunu çalıştırın.'));
+        return false;
+      }
+      if (!Number.isInteger(idx) || !state.dataset[idx]) idx = resolvedMarkerIndex();
+      const point = Number.isInteger(idx) && state.dataset[idx] ? state.dataset[idx] : null;
+      if (!point) {
+        log(t('A valid marker point could not be selected.', 'Geçerli bir marker noktası seçilemedi.'));
+        return false;
+      }
+
+      if (!Array.isArray(state.markers)) state.markers = [];
+      syncMarkersToDataset();
+
+      const existingSlot = state.markers.findIndex(marker => marker.index === idx);
+      if (existingSlot >= 0) {
+        state.activeMarkerSlot = existingSlot;
+        state.markerIndex = idx;
+        state.previewMarkerIndex = idx;
+        updateMarker(idx, false);
+        renderMarkerTable();
+        updateHeroStatus();
+        if (!fromClick || forceSelect) {
+          log(t(`Marker M${existingSlot + 1} selected.`, `M${existingSlot + 1} markerı seçildi.`));
+        }
+        return true;
+      }
+
+      if (state.markers.length >= 5) {
+        if (fromClick && Number.isInteger(state.activeMarkerSlot) && state.markers[state.activeMarkerSlot]) {
+          state.markers[state.activeMarkerSlot] = { index: idx, freq: point.freq };
+          state.markerIndex = idx;
+          state.previewMarkerIndex = idx;
+          updateMarker(idx, false);
+          renderMarkerTable();
+          persistSettings(false);
+          updateHeroStatus();
+          log(t(`Marker M${state.activeMarkerSlot + 1} moved to ${formatHz(point.freq)}.`, `M${state.activeMarkerSlot + 1} markerı ${formatHz(point.freq)} frekansına taşındı.`));
+          return true;
+        }
+        log(t('Up to 5 markers are supported. Select an existing marker to move it.', 'En fazla 5 marker desteklenir. Taşımak için mevcut bir marker seçin.'));
+        return false;
+      }
+
+      state.markers.push({ index: idx, freq: point.freq });
+      state.activeMarkerSlot = state.markers.length - 1;
+      state.markerIndex = idx;
+      state.previewMarkerIndex = idx;
+      updateMarker(idx, false);
+      renderMarkerTable();
+      persistSettings(false);
+      updateHeroStatus();
+      log(t(`Marker M${state.activeMarkerSlot + 1} added at ${formatHz(point.freq)}.`, `M${state.activeMarkerSlot + 1} markerı ${formatHz(point.freq)} frekansına eklendi.`));
+      return true;
+    }
+
+    function renderMarkerTable() {
+      if (!el.markerRows) return;
+      if (!state.dataset.length) {
+        el.markerRows.innerHTML = `<tr><td colspan="7" class="small">${t('No marker data yet.', 'Henüz marker verisi yok.')}</td></tr>`;
+        updateHeroStatus();
+        return;
+      }
+      syncMarkersToDataset();
+      const refMarker = state.markers[0];
+      const refPoint = refMarker ? state.dataset[refMarker.index] : null;
+      if (!refPoint) {
+        el.markerRows.innerHTML = `<tr><td colspan="7" class="small">${t('Marker table is empty. Hover over the chart and click once, or use Add Marker to store up to M5.', 'Marker tablosu boş. Grafiğin üzerinde istediğiniz noktaya gelin, tıklayın veya Marker Ekle ile M5\'e kadar kaydedin.')}</td></tr>`;
+        updateHeroStatus();
+        return;
+      }
+      el.markerRows.innerHTML = state.markers.map((marker, slot) => {
+        const p = state.dataset[marker.index];
+        if (!p) return '';
+        const dFreq = p.freq - refPoint.freq;
+        const dDb = pointDbValue(p) - pointDbValue(refPoint);
+        const dPhase = p.phase - refPoint.phase;
+        const activeBadge = slot === state.activeMarkerSlot ? `<span class="badge">${t('Active', 'Aktif')}</span>` : (slot === 0 ? `<span class="badge">${t('Reference', 'Referans')}</span>` : '');
+        return `
+          <tr class="${slot === state.activeMarkerSlot ? 'active-row' : ''}" data-marker-slot="${slot}">
+            <td><strong>M${slot + 1}</strong>${activeBadge}</td>
+            <td>${formatHz(p.freq)}</td>
+            <td>${slot === 0 ? '0 Hz' : formatDeltaHz(dFreq)}</td>
+            <td>${pointDbValue(p).toFixed(2)} dB</td>
+            <td>${slot === 0 ? '0.00 dB' : `${dDb >= 0 ? '+' : ''}${dDb.toFixed(2)} dB`}</td>
+            <td>${p.phase.toFixed(1)}°</td>
+            <td>${slot === 0 ? '0.0°' : `${dPhase >= 0 ? '+' : ''}${dPhase.toFixed(1)}°`}</td>
+          </tr>`;
+      }).join('');
+      if (el.markerTableHint) {
+        el.markerTableHint.textContent = t('Move over the graph to preview a point. Click once to add/select a marker. Add Marker also stores the current preview. Deltas are referenced to M1.', 'Aktif markerı taşımak için grafiğe tıklayın. Fark sütunları M1 referanslıdır.');
+      }
+    }
+
+    function formatDeltaHz(deltaHz) {
+      const sign = deltaHz >= 0 ? '+' : '-';
+      const abs = Math.abs(deltaHz);
+      if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(3)} MHz`;
+      if (abs >= 1e3) return `${sign}${(abs / 1e3).toFixed(3)} kHz`;
+      return `${sign}${abs.toFixed(0)} Hz`;
+    }
+
+    function activateMarkerSlot(slot) {
+      if (!Array.isArray(state.markers) || !state.markers[slot]) return;
+      state.activeMarkerSlot = slot;
+      const idx = state.markers[slot].index;
+      state.markerIndex = idx;
+      state.previewMarkerIndex = idx;
+      updateMarker(idx, false);
+      renderMarkerTable();
+      updateHeroStatus();
+    }
+
+    function addCurrentMarker() {
+      const fallback = resolvedMarkerIndex();
+      addMarkerAtIndex(fallback, { fromClick: false });
+    }
+
+    function clearAllMarkers() {
+      state.markers = [];
+      state.activeMarkerSlot = 0;
+      const fallback = Number.isInteger(state.previewMarkerIndex) && state.dataset[state.previewMarkerIndex]
+        ? state.previewMarkerIndex
+        : (state.dataset.length ? bestDisplayPoint(state.dataset) : null);
+      state.markerIndex = Number.isInteger(fallback) ? fallback : null;
+      state.previewMarkerIndex = state.markerIndex;
+      renderMarkerTable();
+      if (Number.isInteger(state.markerIndex) && state.dataset[state.markerIndex]) {
+        updateMarker(state.markerIndex, false);
+      } else {
+        drawChart();
+      }
+      persistSettings(false);
+      updateHeroStatus();
+      log(t('Markers cleared.', 'Markerlar temizlendi.'));
+    }
+
+    function updateBandExtremaFinder() {
+      if (!el.bandMinSwr || !el.bandBestRl || !el.bandBestS21) return;
+      const data = state.dataset;
+      if (!data.length) {
+        el.bandMinSwr.textContent = '-';
+        el.bandBestRl.textContent = '-';
+        el.bandBestS21.textContent = '-';
+        return;
+      }
+      if (isS21Mode()) {
+        const bestS21Point = data.reduce((a, b) => a.magdb > b.magdb ? a : b);
+        el.bandMinSwr.textContent = t('Run S11 sweep to populate this field.', 'Bu alanı doldurmak için S11 sweep çalıştırın.');
+        el.bandBestRl.textContent = t('Run S11 sweep to populate this field.', 'Bu alanı doldurmak için S11 sweep çalıştırın.');
+        el.bandBestS21.textContent = `${formatHz(bestS21Point.freq)} | ${bestS21Point.magdb.toFixed(2)} dB`;
+      } else {
+        const bestSwrPoint = data.reduce((a, b) => a.swr < b.swr ? a : b);
+        const bestRlPoint = data.reduce((a, b) => a.rl > b.rl ? a : b);
+        el.bandMinSwr.textContent = `${formatHz(bestSwrPoint.freq)} | SWR ${bestSwrPoint.swr.toFixed(2)}`;
+        el.bandBestRl.textContent = `${formatHz(bestRlPoint.freq)} | ${bestRlPoint.rl.toFixed(2)} dB`;
+        el.bandBestS21.textContent = t('Run S21 sweep to populate this field.', 'Bu alanı doldurmak için S21 sweep çalıştırın.');
+      }
+    }
+
+    function limitMaskThreshold() {
+      const raw = Number(el.limitMaskSwr?.value);
+      return raw > 0 ? raw : 2.0;
+    }
+
+    function drawLimitMaskOverlay(data, xToPx, yToPx, plotTop, plotHeight) {
+      if (!data.length || isS21Mode() || state.mode === 'smith' || !state.limitMaskEnabled) return;
+      const threshold = state.limitMaskSwr > 0 ? state.limitMaskSwr : limitMaskThreshold();
+      ctx.save();
+      let segmentStart = null;
+      for (let i = 0; i < data.length; i++) {
+        const above = data[i].swr > threshold;
+        if (above && segmentStart == null) segmentStart = i;
+        const isLast = i === data.length - 1;
+        if ((!above || isLast) && segmentStart != null) {
+          const endIndex = (above && isLast) ? i : Math.max(segmentStart, i - 1);
+          const x1 = xToPx(data[segmentStart].freq);
+          const x2 = xToPx(data[endIndex].freq);
+          const left = Math.min(x1, x2);
+          const width = Math.max(3, Math.abs(x2 - x1));
+          ctx.fillStyle = 'rgba(214,45,32,0.10)';
+          ctx.fillRect(left, plotTop, width, plotHeight);
+
+          ctx.beginPath();
+          for (let j = segmentStart; j <= endIndex; j++) {
+            const x = xToPx(data[j].freq);
+            const y = yToPx(valueOf(data[j], state.mode));
+            if (j === segmentStart) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.strokeStyle = 'rgba(214,45,32,0.95)';
+          ctx.lineWidth = 3.2;
+          ctx.stroke();
+          segmentStart = null;
+        }
+      }
+      ctx.restore();
+    }
+
+
+    function updateSummaries() {
+      const data = state.dataset;
+      el.pointCount.textContent = String(data.length);
+      if (!data.length) {
+        el.bestSwr.textContent = '-';
+        el.bestFreq.textContent = '-';
+        el.bestRl.textContent = '-';
+        el.markerInfo.textContent = t('No data yet. Start a sweep or run demo mode.', 'Henüz veri yok. Bir sweep başlatın veya demo modunu çalıştırın.');
+        updateSmithComment(null);
+        el.dataRows.innerHTML = '';
+        state.markers = [];
+        state.markerIndex = null;
+        state.previewMarkerIndex = null;
+        renderMarkerTable();
+        updateBandExtremaFinder();
+        refreshActionButtons();
+        return;
+      }
+
+      if (isS21Mode()) {
+        const bestS21Point = data.reduce((a, b) => a.magdb > b.magdb ? a : b);
+        const bestMagPoint = data.reduce((a, b) => a.mag > b.mag ? a : b);
+        el.bestSwr.textContent = `${bestS21Point.magdb.toFixed(2)} dB`;
+        el.bestFreq.textContent = formatHz(bestS21Point.freq);
+        el.bestRl.textContent = bestMagPoint.mag.toFixed(4);
+      } else {
+        const bestSwrPoint = data.reduce((a, b) => a.swr < b.swr ? a : b);
+        const bestRlPoint = data.reduce((a, b) => a.rl > b.rl ? a : b);
+        el.bestSwr.textContent = bestSwrPoint.swr.toFixed(2);
+        el.bestFreq.textContent = formatHz(bestSwrPoint.freq);
+        el.bestRl.textContent = `${bestRlPoint.rl.toFixed(2)} dB`;
+      }
+
+      const rows = data.slice(0, 10).map(p => `
+        <tr>
+          <td>${formatHz(p.freq)}</td>
+          <td>${isS21Mode() ? `${p.magdb.toFixed(2)} dB` : p.swr.toFixed(2)}</td>
+          <td>${isS21Mode() ? p.mag.toFixed(4) : `${p.rl.toFixed(2)} dB`}</td>
+          <td>${p.phase.toFixed(1)}°</td>
+        </tr>`).join('');
+      el.dataRows.innerHTML = rows;
+
+      syncMarkersToDataset();
+      if (Array.isArray(state.markers) && state.markers.length) {
+        const slot = Math.min(Math.max(0, state.activeMarkerSlot || 0), state.markers.length - 1);
+        state.markerIndex = state.markers[slot].index;
+        state.previewMarkerIndex = state.markerIndex;
+      } else {
+        const fallback = resolvedMarkerIndex();
+        state.markerIndex = Number.isInteger(fallback) ? fallback : bestDisplayPoint(data);
+        state.previewMarkerIndex = state.markerIndex;
+      }
+      updateBandExtremaFinder();
+      renderMarkerTable();
+      updateMarker(state.markerIndex, false);
+      refreshActionButtons();
+    }
+
+
+    function smithNormalizedImpedance(point) {
+      const re = Number(point?.re);
+      const im = Number(point?.im);
+      if (!Number.isFinite(re) || !Number.isFinite(im)) return null;
+      const den = ((1 - re) * (1 - re)) + (im * im);
+      if (!Number.isFinite(den) || den < 1e-12) return null;
+      return {
+        r: (1 - (re * re) - (im * im)) / den,
+        x: (2 * im) / den
+      };
+    }
+
+
+    function smithAdmittanceFromImpedance(z) {
+      if (!z) return null;
+      const den = (z.r * z.r) + (z.x * z.x);
+      if (!Number.isFinite(den) || den < 1e-12) return null;
+      return {
+        g: z.r / den,
+        b: -z.x / den
+      };
+    }
+
+    function smithParallelEquivalentOhms(z, z0 = 50) {
+      const y = smithAdmittanceFromImpedance(z);
+      if (!y) return null;
+      const Rp = Math.abs(y.g) < 1e-12 ? Infinity : z0 / y.g;
+      const Xp = Math.abs(y.b) < 1e-12 ? Infinity : -z0 / y.b;
+      return { Rp, Xp, g: y.g, b: y.b };
+    }
+
+    function smithQEstimate(z) {
+      if (!z || !Number.isFinite(z.r) || !Number.isFinite(z.x) || Math.abs(z.r) < 1e-12) return null;
+      return Math.abs(z.x / z.r);
+    }
+
+    function smithReactanceKind(x, tr = false) {
+      if (!Number.isFinite(x) || Math.abs(x) < 0.08) return tr ? 'neredeyse dirençsel' : 'nearly resistive';
+      return x > 0 ? (tr ? 'endüktif' : 'inductive') : (tr ? 'kapasitif' : 'capacitive');
+    }
+
+    function smithMatchRecommendation(z, z0 = 50, tr = false) {
+      if (!z) return tr ? 'Yorum üretilemedi.' : 'Unable to generate a recommendation.';
+      const R = z.r * z0;
+      const X = z.x * z0;
+      const lowR = R < z0;
+      const highR = R > z0;
+      const reactiveSmall = Math.abs(X) < 4;
+      if (!lowR && !highR && reactiveSmall) {
+        return tr
+          ? 'Yük zaten 50 ohma yakın. L-match gerekmeyebilir; yalnız küçük bir ince ayar yeterli olabilir.'
+          : 'The load is already close to 50 ohms. An L-match may not be needed; only small trimming may be required.';
+      }
+      if (lowR) {
+        if (X > 4) {
+          return tr
+            ? 'Başlangıç L-match önerisi: seri kapasitör ile +jX bileşenini azaltın, ardından şönt endüktör ile direnci 50 ohma yaklaştırın.'
+            : 'Starting L-match suggestion: use a series capacitor to reduce the +jX term, then a shunt inductor to move resistance toward 50 ohms.';
+        }
+        if (X < -4) {
+          return tr
+            ? 'Başlangıç L-match önerisi: seri endüktör ile -jX bileşenini azaltın, ardından şönt kapasitör ile direnci 50 ohma yaklaştırın.'
+            : 'Starting L-match suggestion: use a series inductor to reduce the -jX term, then a shunt capacitor to move resistance toward 50 ohms.';
+        }
+        return tr
+          ? 'Başlangıç L-match önerisi: düşük dirençli yük için seri reaktif eleman + şönt eşleme kolu deneyin. Seri elemanın türünü küçük kalan reaktansa göre seçin.'
+          : 'Starting L-match suggestion: for a low-resistance load, try a series reactive element followed by a shunt matching branch. Choose the series element type according to the remaining reactance.';
+      }
+      if (highR) {
+        if (X > 4) {
+          return tr
+            ? 'Başlangıç L-match önerisi: yüksek dirençli ve endüktif yük için önce şönt kapasitör, ardından seri endüktör topolojisini değerlendirin.'
+            : 'Starting L-match suggestion: for a high-resistance inductive load, consider a shunt capacitor followed by a series inductor.';
+        }
+        if (X < -4) {
+          return tr
+            ? 'Başlangıç L-match önerisi: yüksek dirençli ve kapasitif yük için önce şönt endüktör, ardından seri kapasitör topolojisini değerlendirin.'
+            : 'Starting L-match suggestion: for a high-resistance capacitive load, consider a shunt inductor followed by a series capacitor.';
+        }
+        return tr
+          ? 'Başlangıç L-match önerisi: yüksek dirençli yük için önce şönt kol, sonra seri kol kullanılan bir L-match topolojisi deneyin.'
+          : 'Starting L-match suggestion: for a high-resistance load, try an L-match topology that uses a shunt branch first and a series branch second.';
+      }
+      return tr
+        ? 'Reaktans düzeltildikten sonra yeniden ölçüm yaparak en uygun L-match topolojisini doğrulayın.'
+        : 'After cancelling the reactance, re-measure to confirm the most suitable L-match topology.';
+    }
+
+
+
+    function updateSmithComment(point) {
+      if (!el.smithComment) return;
+
+      const lang = (document.getElementById('langSelect')?.value || 'en').toLowerCase();
+      const tr = lang === 'tr';
+
+      const t = {
+        title: tr ? 'Smith Chart Yorumu:' : 'Smith Chart Comment:',
+        switchHint: tr
+          ? 'Etkin marker için empedans, seri/paralel eşdeğer, Q tahmini ve eşleme önerisini görmek üzere <strong>Smith Chart</strong> görünümüne ve <strong>S11 / yansıma</strong> moduna geçin.'
+          : 'Switch to <strong>Smith Chart</strong> in <strong>S11 / reflection</strong> mode to see impedance, series/parallel equivalents, Q estimate, and matching guidance for the active marker.',
+        s11Only: tr
+          ? 'Smith Chart yalnızca <strong>S11 / yansıma</strong> ölçümleri için kullanılabilir.'
+          : 'Smith Chart is available only for <strong>S11 / reflection</strong> measurements.',
+        insufficient: tr
+          ? 'Marker verisi empedansı tahmin etmek için yeterli değil.'
+          : 'Marker data is not sufficient to estimate impedance.',
+        currentFreq: tr ? 'mevcut marker frekansı' : 'current marker frequency',
+        poor: tr ? 'zayıf' : 'poor',
+        excellent: tr ? 'çok iyi' : 'excellent',
+        good: tr ? 'iyi' : 'good',
+        moderate: tr ? 'orta' : 'moderate',
+        estimatedSeries: tr ? 'Seri empedans (R + jX):' : 'Series impedance (R + jX):',
+        estimatedParallel: tr ? 'Paralel eşdeğer:' : 'Parallel equivalent:',
+        mismatch: tr ? 'Uyumsuzluk özeti:' : 'Mismatch summary:',
+        qEstimate: tr ? 'Q faktörü tahmini:' : 'Estimated Q factor:',
+        guideHighlight: tr ? 'Vurgu kılavuzları:' : 'Highlight guides:',
+        reactanceType: tr ? 'Reaktans tipi:' : 'Reactance type:',
+        matchHint: tr ? 'Otomatik eşleşme önerisi:' : 'Automatic matching suggestion:',
+        noteApprox: tr ? 'Bu öneri başlangıç topolojisi içindir; komponent değerlerini yeniden ölçümle doğrulayın.' : 'This is a starting topology suggestion; confirm component values with a new measurement.',
+        vswrCircle: tr ? 'VSWR çemberi' : 'VSWR circle',
+        constR: tr ? 'sabit-R çemberi' : 'constant-R circle',
+        constX: tr ? 'sabit-X yayı' : 'constant-X arc'
+      };
+
+      if (!point) {
+        el.smithComment.innerHTML = `<strong>${t.title}</strong> ${t.switchHint}`;
+        return;
+      }
+      if (isS21Mode()) {
+        el.smithComment.innerHTML = `<strong>${t.title}</strong> ${t.s11Only}`;
+        return;
+      }
+
+      const z = smithNormalizedImpedance(point);
+      const gamma = Number(point.mag);
+      if (!z || !Number.isFinite(gamma)) {
+        el.smithComment.innerHTML = `<strong>${t.title}</strong> ${t.insufficient}`;
+        return;
+      }
+
+      const z0 = 50;
+      const R = z.r * z0;
+      const X = z.x * z0;
+      const pEq = smithParallelEquivalentOhms(z, z0);
+      const q = smithQEstimate(z);
+      const swr = Number.isFinite(point.swr) ? point.swr : ((gamma >= 0.999999) ? 99 : (1 + gamma) / (1 - gamma));
+      const rl = Number.isFinite(point.rl) ? point.rl : (gamma <= 1e-9 ? 99 : -20 * Math.log10(gamma));
+      const phase = Number.isFinite(point.phase) ? point.phase : (Math.atan2(point.im || 0, point.re || 0) * 180 / Math.PI);
+      const freqText = Number.isFinite(point.freq) ? formatHz(point.freq) : t.currentFreq;
+
+      let matchLevel = t.poor;
+      if (gamma < 0.10) matchLevel = t.excellent;
+      else if (gamma < 0.25) matchLevel = t.good;
+      else if (gamma < 0.50) matchLevel = t.moderate;
+
+      const reactanceKind = smithReactanceKind(z.x, tr);
+      const suggestion = smithMatchRecommendation(z, z0, tr);
+      const phaseText = Number.isFinite(phase) ? `${phase.toFixed(1)}°` : 'n/a';
+      const headline = tr
+        ? `<div><strong>${freqText}</strong> frekansında eşleşme düzeyi <strong>${matchLevel}</strong>.</div>`
+        : `<div><strong>${freqText}</strong> shows a <strong>${matchLevel}</strong> match.</div>`;
+
+      const parallelText = !pEq
+        ? (tr ? 'hesaplanamadı' : 'not available')
+        : `${Number.isFinite(pEq.Rp) ? pEq.Rp.toFixed(1) + ' Ω' : '∞'} || ${Number.isFinite(pEq.Xp) ? ((pEq.Xp >= 0 ? '+j' : '-j') + Math.abs(pEq.Xp).toFixed(1) + ' Ω') : '∞'}`;
+
+      const qText = Number.isFinite(q)
+        ? `${q.toFixed(2)}`
+        : (tr ? 'hesaplanamadı' : 'not available');
+
+      const guideText = `${t.vswrCircle}: ${swr.toFixed(2)} • ${t.constR}: R=${R.toFixed(1)} Ω • ${t.constX}: ${X >= 0 ? '+' : '-'}j${Math.abs(X).toFixed(1)} Ω`;
+
+      el.smithComment.innerHTML = `
+        <strong>${t.title}</strong>
+        ${headline}
+        <ul>
+          <li><strong>${t.estimatedSeries}</strong> ${R.toFixed(1)} ${X >= 0 ? '+' : '-'} j${Math.abs(X).toFixed(1)} Ω</li>
+          <li><strong>${t.estimatedParallel}</strong> ${parallelText}</li>
+          <li><strong>${t.mismatch}</strong> SWR ${swr.toFixed(2)}, return loss ${rl.toFixed(1)} dB, reflection phase ${phaseText}, |Γ| ${gamma.toFixed(3)}</li>
+          <li><strong>${t.qEstimate}</strong> ${qText}</li>
+          <li><strong>${t.reactanceType}</strong> <strong>${reactanceKind}</strong></li>
+          <li><strong>${t.guideHighlight}</strong> ${guideText}</li>
+          <li><strong>${t.matchHint}</strong> ${suggestion}</li>
+        </ul>
+        <div class="hint" style="margin-top:8px;">${t.noteApprox}</div>
+      `.trim();
+    }
+
+
+
+    function drawSmithChart(data, width, height) {
+      const lang = (document.getElementById('langSelect')?.value || 'en').toLowerCase();
+      const tr = lang === 'tr';
+      const pxWidth = width / (window.devicePixelRatio || 1);
+      const pxHeight = height / (window.devicePixelRatio || 1);
+      const cx = pxWidth * 0.5;
+      const cy = pxHeight * 0.5;
+      const radius = Math.min(pxWidth, pxHeight) * 0.40;
+
+      const drawCircle = (x, y, r, color='rgba(48,62,84,0.50)', lineWidth=1.4) => {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      };
+      const gammaToPx = (re, im) => ({ x: cx + (re * radius), y: cy - (im * radius) });
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pxWidth, pxHeight);
+      drawCircle(cx, cy, radius, 'rgba(34,47,68,0.82)', 1.9);
+
+      [0, 0.2, 0.5, 1, 2, 5].forEach(r => {
+        const c = gammaToPx(r / (r + 1), 0);
+        drawCircle(c.x, c.y, radius / (r + 1), 'rgba(60,74,96,0.42)', 1.3);
+      });
+
+      [0.2, 0.5, 1, 2, 5].forEach(xn => {
+        const rr = radius / Math.abs(xn);
+        const up = gammaToPx(1, 1 / xn);
+        const down = gammaToPx(1, -1 / xn);
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(60,74,96,0.42)';
+        ctx.lineWidth = 1.3;
+        ctx.arc(up.x, up.y, rr, Math.PI, 1.5 * Math.PI, false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(down.x, down.y, rr, 0.5 * Math.PI, Math.PI, false);
+        ctx.stroke();
+      });
+
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(24,35,54,0.72)';
+      ctx.lineWidth = 1.5;
+      ctx.moveTo(cx - radius, cy);
+      ctx.lineTo(cx + radius, cy);
+      ctx.stroke();
+
+      ctx.fillStyle = '#162033';
+      ctx.font = '12px sans-serif';
+      ctx.fillText(tr ? 'Smith Chart (S11)' : 'Smith Chart (S11)', cx - 42, 24);
+      ctx.fillText(tr ? 'Açık' : 'Open', cx + radius - 30, cy - 8);
+      ctx.fillText(tr ? 'Kısa' : 'Short', cx - radius + 6, cy - 8);
+      ctx.fillText('50Ω', cx - 12, cy - 8);
+      ctx.fillText('+jX', cx + 8, cy - radius + 16);
+      ctx.fillText('-jX', cx + 8, cy + radius - 8);
+
+      if (!data.length || isS21Mode()) {
+        ctx.fillStyle = '#44526a';
+        ctx.fillText(isS21Mode() ? (tr ? 'Smith Chart yalnız S11 modunda kullanılabilir.' : 'Smith Chart is available only in S11 mode.') : (tr ? 'Henüz veri yok.' : 'No data yet.'), 24, 44);
+        return;
+      }
+
+      const focus = (state.markerIndex != null && data[state.markerIndex]) ? data[state.markerIndex] : data.reduce((a, b) => a.mag < b.mag ? a : b);
+      const z = smithNormalizedImpedance(focus);
+
+      if (focus && Number.isFinite(focus.mag)) {
+        // VSWR circle highlight
+        drawCircle(cx, cy, Math.max(1.5, focus.mag * radius), 'rgba(15,94,160,0.88)', 2.0);
+      }
+
+      if (z) {
+        // Highlight constant-R circle for active point
+        const rc = z.r / (z.r + 1);
+        const rr = 1 / (z.r + 1);
+        const c = gammaToPx(rc, 0);
+        drawCircle(c.x, c.y, rr * radius, 'rgba(175,64,22,0.88)', 2.2);
+
+        // Highlight constant-X arc for active point
+        if (Math.abs(z.x) > 0.02) {
+          const xn = z.x;
+          const rrX = radius / Math.abs(xn);
+          const center = gammaToPx(1, 1 / xn);
+          const anglePoint = Math.atan2((cy - (cy - focus.im * radius)) - (cy - center.y), (cx + focus.re * radius) - center.x);
+          ctx.beginPath();
+          ctx.strokeStyle = 'rgba(0,120,72,0.92)';
+          ctx.lineWidth = 2.2;
+          if (xn > 0) {
+            ctx.arc(center.x, center.y, rrX, Math.PI, Math.min(1.5 * Math.PI, anglePoint), false);
+          } else {
+            ctx.arc(center.x, center.y, rrX, Math.max(0.5 * Math.PI, anglePoint), Math.PI, false);
+          }
+          ctx.stroke();
+        }
+      }
+
+      ctx.beginPath();
+      data.forEach((p, i) => {
+        const pt = gammaToPx(p.re, p.im);
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = '#8a2e00';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      const legendLines = [];
+      if (focus) {
+        legendLines.push(`${tr ? 'VSWR' : 'VSWR'} ${Number.isFinite(focus.swr) ? focus.swr.toFixed(2) : '-'}`);
+      }
+      if (z) {
+        legendLines.push(`R=${(z.r * 50).toFixed(1)}Ω`);
+        legendLines.push(`${z.x >= 0 ? '+' : '-'}j${Math.abs(z.x * 50).toFixed(1)}Ω`);
+        const q = smithQEstimate(z);
+        if (Number.isFinite(q)) legendLines.push(`Q≈${q.toFixed(2)}`);
+      }
+
+      ctx.fillStyle = '#162033';
+      ctx.font = '12px sans-serif';
+      let y = pxHeight - 44;
+      legendLines.forEach(line => {
+        ctx.fillText(line, 18, y);
+        y += 14;
+      });
+
+      if (state.markerIndex != null && data[state.markerIndex]) {
+        const p = data[state.markerIndex];
+        const pt = gammaToPx(p.re, p.im);
+        ctx.strokeStyle = 'rgba(12,24,46,0.46)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pt.x, cy);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, pt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#162033';
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7.2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#162033';
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#162033';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('M', pt.x + 10, pt.y - 10);
+      }
+    }
+
+
+    function getYBounds(data, mode) {
+      if (!data.length) return { min: 0, max: 1, label: '' };
+      if (mode === 'swr') {
+        const max = Math.max(2, Math.min(20, Math.max(...data.map(p => p.swr)) * 1.08));
+        return { min: 1, max, label: 'SWR' };
+      }
+      if (mode === 'rl') {
+        const max = Math.max(5, Math.max(...data.map(p => p.rl)) * 1.08);
+        return { min: 0, max, label: 'Return Loss (dB)' };
+      }
+      if (mode === 'smith') {
+        return { min: -1, max: 1, label: 'Smith Chart' };
+      }
+      if (mode === 'magdb') {
+        const vals = data.map(p => p.magdb).filter(Number.isFinite);
+        const vmin = Math.min(...vals);
+        const vmax = Math.max(...vals);
+        const pad = Math.max(1, (vmax - vmin) * 0.12);
+        return { min: Math.floor((vmin - pad) / 5) * 5, max: Math.ceil((vmax + pad) / 5) * 5, label: modeLabel(mode) };
+      }
+      return { min: -180, max: 180, label: 'Phase (°)' };
+    }
+
+    function valueOf(point, mode) {
+      if (mode === 'swr') return point.swr;
+      if (mode === 'rl') return point.rl;
+      if (mode === 'magdb') return point.magdb;
+      if (mode === 'smith') return point.mag;
+      return point.phase;
+    }
+
+    
+    function syncChartCanvasSize() {
+      const host = el.chartCanvas.parentElement;
+      if (!host) return;
+      const rect = host.getBoundingClientRect();
+      const displayWidth = Math.max(320, Math.round(rect.width || 1100));
+      const displayHeight = state.mode === 'smith'
+        ? Math.max(320, Math.min(displayWidth, 760))
+        : 560;
+
+      el.chartCanvas.style.height = `${displayHeight}px`;
+
+      const dpr = window.devicePixelRatio || 1;
+      const renderWidth = Math.max(1, Math.round(displayWidth * dpr));
+      const renderHeight = Math.max(1, Math.round(displayHeight * dpr));
+
+      if (el.chartCanvas.width !== renderWidth || el.chartCanvas.height !== renderHeight) {
+        el.chartCanvas.width = renderWidth;
+        el.chartCanvas.height = renderHeight;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.scale(dpr, dpr);
+    }
+
+function bestDisplayPoint(data) {
+      if (!data.length) return null;
+      if (state.mode === 'swr') return data.reduce((a, b) => a.swr < b.swr ? a : b);
+      if (state.mode === 'rl') return data.reduce((a, b) => a.rl > b.rl ? a : b);
+      if (state.mode === 'magdb') return data.reduce((a, b) => a.magdb > b.magdb ? a : b);
+      if (state.mode === 'smith') return data.reduce((a, b) => a.mag < b.mag ? a : b);
+      return data.reduce((a, b) => Math.abs(a.phase) < Math.abs(b.phase) ? a : b);
+    }
+
+    function drawChart() {
+      syncChartCanvasSize();
+      const data = state.dataset;
+      const width = el.chartCanvas.width;
+      const height = el.chartCanvas.height;
+      const pxWidth = width / (window.devicePixelRatio || 1);
+      const pxHeight = height / (window.devicePixelRatio || 1);
+      ctx.clearRect(0, 0, pxWidth, pxHeight);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pxWidth, pxHeight);
+
+      const m = { left: 76, right: 22, top: 24, bottom: 52 };
+      const plotW = pxWidth - m.left - m.right;
+      const plotH = pxHeight - m.top - m.bottom;
+
+      ctx.strokeStyle = 'rgba(48,62,84,0.42)';
+      ctx.strokeRect(m.left, m.top, plotW, plotH);
+
+      if (!data.length) {
+        ctx.fillStyle = '#5f6f8b';
+        ctx.font = '16px sans-serif';
+        ctx.fillText(t('No data yet. Start a sweep or use demo mode.', 'Henüz veri yok. Bir sweep başlatın veya demo modunu kullanın.'), m.left + 20, m.top + 40);
+        return;
+      }
+
+      if (state.mode === 'smith') {
+        drawSmithChart(data, width, height);
+        return;
+      }
+
+      const { min: yMin, max: yMax, label } = getYBounds(data, state.mode);
+      const xMin = data[0].freq;
+      const xMax = data[data.length - 1].freq;
+
+      const xToPx = x => m.left + ((x - xMin) / (xMax - xMin || 1)) * plotW;
+      const yToPx = y => m.top + plotH - ((y - yMin) / (yMax - yMin || 1)) * plotH;
+
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = '#5f6f8b';
+      ctx.strokeStyle = 'rgba(55,68,89,0.34)';
+      ctx.lineWidth = 1.2;
+
+      for (let i = 0; i <= 8; i++) {
+        const x = m.left + (plotW * i) / 8;
+        ctx.beginPath();
+        ctx.moveTo(x, m.top);
+        ctx.lineTo(x, m.top + plotH);
+        ctx.stroke();
+        const value = xMin + ((xMax - xMin) * i) / 8;
+        ctx.fillText((value / 1e6).toFixed(3), x - 18, m.top + plotH + 22);
+      }
+
+      for (let i = 0; i <= 8; i++) {
+        const y = m.top + (plotH * i) / 8;
+        ctx.beginPath();
+        ctx.moveTo(m.left, y);
+        ctx.lineTo(m.left + plotW, y);
+        ctx.stroke();
+        const value = yMax - ((yMax - yMin) * i) / 8;
+        ctx.fillText(value.toFixed(1), 10, y + 4);
+      }
+
+      ctx.fillStyle = '#162033';
+      ctx.fillText(t('Frequency (MHz)', 'Frekans (MHz)'), m.left + plotW / 2 - 34, pxHeight - 16);
+      ctx.save();
+      ctx.translate(18, m.top + plotH / 2 + 30);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+
+      ctx.beginPath();
+      data.forEach((p, i) => {
+        const x = xToPx(p.freq);
+        const y = yToPx(valueOf(p, state.mode));
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineWidth = 2.8;
+      ctx.strokeStyle = state.mode === 'swr' ? '#1f6fd1' : state.mode === 'rl' ? '#1b8f57' : state.mode === 'magdb' ? '#5a43d4' : '#c57f00';
+      ctx.stroke();
+
+      drawLimitMaskOverlay(data, xToPx, yToPx, m.top, plotH);
+
+      const best = bestDisplayPoint(data);
+      ctx.fillStyle = 'rgba(22,32,51,0.92)';
+      ctx.beginPath();
+      ctx.arc(xToPx(best.freq), yToPx(valueOf(best, state.mode)), 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      const markers = (Array.isArray(state.markers) ? state.markers : []).filter(marker => data[marker.index]);
+      if (markers.length) {
+        markers.forEach((marker, slot) => {
+          const p = data[marker.index];
+          const x = xToPx(p.freq);
+          const y = yToPx(valueOf(p, state.mode));
+          const active = slot === state.activeMarkerSlot;
+          if (active) {
+            ctx.strokeStyle = 'rgba(22,32,51,0.46)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x, m.top);
+            ctx.lineTo(x, m.top + plotH);
+            ctx.stroke();
+          }
+          ctx.fillStyle = active ? '#162033' : '#3e5f93';
+          ctx.beginPath();
+          ctx.arc(x, y, active ? 5.4 : 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = active ? '#162033' : '#2b4368';
+          ctx.font = '11px sans-serif';
+          ctx.fillText(`M${slot + 1}`, x + 7, y - 8);
+        });
+      } else if (state.markerIndex != null && data[state.markerIndex]) {
+        const p = data[state.markerIndex];
+        const x = xToPx(p.freq);
+        const y = yToPx(valueOf(p, state.mode));
+        ctx.strokeStyle = 'rgba(12,24,46,0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x, m.top);
+        ctx.lineTo(x, m.top + plotH);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x, y, 7.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#162033';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(x, y, 7.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#162033';
+        ctx.beginPath();
+        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#162033';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('M', x + 10, y - 10);
+      }
+    }
+
+    function updateMarker(index, commit=false) {
+      const p = state.dataset[index];
+      if (!p) return;
+      state.previewMarkerIndex = index;
+      state.markerIndex = index;
+      if (commit) {
+        if (!Array.isArray(state.markers)) state.markers = [];
+        if (state.markers.length) {
+          const slot = Math.min(Math.max(0, state.activeMarkerSlot || 0), state.markers.length - 1);
+          state.activeMarkerSlot = slot;
+          state.markers[slot] = { index, freq: p.freq };
+        }
+      }
+      updateSmithComment(p);
+      if (isS21Mode()) {
+        el.markerInfo.innerHTML = `
+          <strong>${formatHz(p.freq)}</strong><br>
+          S21: ${p.re.toFixed(5)} + j${p.im.toFixed(5)}<br>
+          |S21|: ${p.mag.toFixed(5)}<br>
+          S21 dB: ${p.magdb.toFixed(3)} dB<br>
+          Phase: ${p.phase.toFixed(2)}°
+        `;
+      } else {
+        el.markerInfo.innerHTML = `
+          <strong>${formatHz(p.freq)}</strong><br>
+          S11: ${p.re.toFixed(5)} + j${p.im.toFixed(5)}<br>
+          |Γ|: ${p.mag.toFixed(5)}<br>
+          SWR: ${p.swr.toFixed(3)}<br>
+          Return Loss: ${p.rl.toFixed(3)} dB<br>
+          Phase: ${p.phase.toFixed(2)}°
+        `;
+      }
+      if (commit) {
+        renderMarkerTable();
+        persistSettings(false);
+      }
+      drawChart();
+    }
+
+    function nearestPointIndex(clientX, clientY = null) {
+      const rect = el.chartCanvas.getBoundingClientRect();
+      const cssX = clientX - rect.left;
+      const cssY = clientY == null ? (rect.height * 0.5) : (clientY - rect.top);
+      const pxWidth = rect.width || 1;
+      const pxHeight = rect.height || 1;
+
+      if (state.mode === 'smith') {
+        const cx = pxWidth * 0.5;
+        const cy = pxHeight * 0.5;
+        const radius = Math.min(pxWidth, pxHeight) * 0.40;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        state.dataset.forEach((p, i) => {
+          const x = cx + (p.re * radius);
+          const y = cy - (p.im * radius);
+          const d = Math.hypot(cssX - x, cssY - y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        });
+        return bestIdx;
+      }
+
+      const m = { left: 76, right: 22, top: 24, bottom: 52 };
+      const plotLeft = m.left;
+      const plotRight = pxWidth - m.right;
+      const clamped = Math.min(Math.max(cssX, plotLeft), plotRight);
+      const ratio = (clamped - plotLeft) / (plotRight - plotLeft || 1);
+      return Math.min(state.dataset.length - 1, Math.max(0, Math.round(ratio * (state.dataset.length - 1))));
+    }
+
+    async function measureSinglePoint(options = {}) {
+      const { silent = false, preserveSweepLoop = false } = options;
+      const runner = async () => {
+        if (!preserveSweepLoop) stopSweepLoop(true);
+        if (state.generatorActive || state.generatorRestoreSweep) {
+          await stopGenerator({ silent: true, force: true });
+        }
+        const { freqHz, spanHz, points } = getLiveConfig();
+        const startHz = Math.max(1, Math.round(freqHz - spanHz / 2));
+        const stopHz = Math.max(startHz + 1, Math.round(freqHz + spanHz / 2));
+        let data = [];
+
+        if (state.demo) {
+          await sleep(120);
+          data = createDemoDataset(startHz, stopHz, points, state.measurementType);
+        } else if (state.controller) {
+          await state.controller.applyRfOptions();
+          data = await state.controller.scan(startHz, stopHz, points, measurementDataIndex());
+        } else {
+          throw new Error('Connect to the device or enable demo mode first.');
+        }
+
+        if (!Array.isArray(data) || !data.length) {
+          throw new Error('Single-point measurement data could not be received from the device.');
+        }
+
+        state.dataset = data;
+        syncMarkersToDataset();
+        const midIndex = Math.min(data.length - 1, Math.max(0, Math.floor(data.length / 2)));
+        state.markerIndex = midIndex;
+        state.previewMarkerIndex = midIndex;
+        updateMarker(midIndex, false);
+        renderMarkerTable();
+        const midPoint = data[midIndex] || data[0];
+        updateLiveSummary(midPoint);
+        if (!silent) {
+          log(isS21Mode() ? `Single-point read: ${formatHz(midPoint.freq)} | S21=${midPoint.magdb.toFixed(2)} dB | |S21|=${midPoint.mag.toFixed(4)} | Phase=${midPoint.phase.toFixed(2)}°` : `Single-point read: ${formatHz(midPoint.freq)} | SWR=${midPoint.swr.toFixed(3)} | RL=${midPoint.rl.toFixed(2)} dB | Phase=${midPoint.phase.toFixed(2)}°`);
+        }
+        return midPoint;
+      };
+      return preserveSweepLoop ? runner() : guardedOperation('Single-point measurement running', runner);
+    }
+
+    async function liveLoop() {
+      if (!state.liveActive) return;
+      if (state.liveBusy) {
+        state.liveTimer = setTimeout(liveLoop, 150);
+        return;
+      }
+      state.liveBusy = true;
+      try {
+        await measureSinglePoint({ silent: true });
+      } catch (err) {
+        log(`Live reading error: ${err.message}`);
+        stopLiveMode(true);
+        alert(err.message);
+        state.liveBusy = false;
+        return;
+      }
+      state.liveBusy = false;
+      if (!state.liveActive) return;
+      const { intervalMs } = getLiveConfig();
+      state.liveTimer = setTimeout(liveLoop, intervalMs);
+    }
+
+    function startLiveMode() {
+      stopSweepLoop(true);
+      if (state.generatorActive || state.generatorRestoreSweep) {
+        alert('Cannot start live reading while CW / generator is active. Stop CW mode first.');
+        return;
+      }
+      if (!state.demo && !state.controller) {
+        alert('Connect to the real device or enable demo mode first.');
+        return;
+      }
+      if (state.liveActive) return;
+      try {
+        getLiveConfig();
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
+      state.liveActive = true;
+      refreshActionButtons();
+      log(`Live reading started. Single frequency=${el.manualFreqMHz.value} MHz, interval=${Math.max(200, Number(el.liveIntervalMs.value) || 1000)} ms`);
+      liveLoop();
+    }
+
+    function stopLiveMode(silent = false) {
+      state.liveActive = false;
+      state.liveBusy = false;
+      if (state.liveTimer) {
+        clearTimeout(state.liveTimer);
+        state.liveTimer = null;
+      }
+      if (!silent) log('Live reading stopped.');
+      refreshActionButtons();
+    }
+
+    async function stopGeneratorBeforeControllerTransition() {
+      if ((state.generatorActive || state.generatorRestoreSweep) && state.controller && !state.demo) {
+        try {
+          await stopGenerator({ silent: true, force: true });
+        } catch (err) {
+          log(`CW transition cleanup warning: ${err.message}`);
+        }
+      }
+      state.generatorActive = false;
+      state.generatorRestoreSweep = null;
+      state.generatorTargetHz = null;
+      refreshActionButtons();
+    }
+
+    async function connectRealDevice() {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      await stopGeneratorBeforeControllerTransition();
+      state.demo = false;
+      try {
+        await guardedOperation('Connecting', async () => {
+          if (state.controller) {
+            try {
+              await state.controller.disconnect();
+            } catch (_) {}
+            state.controller = null;
+          }
+          const controller = new NanoVNASerial();
+          state.controller = controller;
+          const probe = await controller.connect();
+          setStatus(true, 'NanoVNA connected', 'Real device active. Command shell verified and ready to accept commands.');
+          log('NanoVNA port opened.');
+          if (probe.length) {
+            log('Connection verification:');
+            log(probe.join('\n'));
+          }
+        });
+      } catch (err) {
+        if (state.controller) {
+          try {
+            await state.controller.disconnect();
+          } catch (_) {}
+        }
+        state.controller = null;
+        setStatus(false, 'Connection failed', err.message);
+        log(`Connection error: ${err.message}`);
+      }
+    }
+
+    async function disconnectDevice() {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      await stopGeneratorBeforeControllerTransition();
+      updateLiveSummary(null);
+      try {
+        await guardedOperation('Closing connection', async () => {
+          if (state.controller) {
+            try {
+              await state.controller.disconnect();
+            } catch (e) {
+              log(`Warning while disconnecting: ${e.message}`);
+            }
+          }
+          state.controller = null;
+          state.demo = false;
+          setStatus(false, 'Not connected', 'Start with Web Serial or demo mode.');
+          log('Connection closed.');
+        });
+      } catch (err) {
+        log(`Disconnect error: ${err.message}`);
+      }
+    }
+
+    async function startDemoMode() {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      await stopGeneratorBeforeControllerTransition();
+      if (state.controller) {
+        try {
+          await state.controller.disconnect();
+        } catch (_) {}
+        state.controller = null;
+      }
+      state.demo = true;
+      setStatus(true, 'Demo mode active', 'Generating synthetic S11 / S21 measurement data.');
+      refreshActionButtons();
+      log('Demo mode enabled.');
+    }
+
+    function getSweepConfig() {
+      const startHz = mhzToHz(el.startMHz.value);
+      const stopHz = mhzToHz(el.stopMHz.value);
+      const points = Math.max(11, Math.min(4001, Number(el.points.value) || 101));
+      if (!(startHz > 0 && stopHz > startHz)) {
+        throw new Error('Check the frequency range.');
+      }
+      return { startHz, stopHz, points };
+    }
+
+    async function runSweepOnce(options = {}) {
+      const { silent = false, preserveSweepLoop = false } = options;
+      const runner = async () => {
+        if (!preserveSweepLoop) stopSweepLoop(true);
+        stopLiveMode(true);
+        if (state.generatorActive || state.generatorRestoreSweep) {
+          await stopGenerator({ silent: true, force: true });
+        }
+        const { startHz, stopHz, points } = getSweepConfig();
+        syncDerivedFrequenciesFromSweep();
+        if (!silent) log(`Sweep started: ${formatHz(startHz)} - ${formatHz(stopHz)} / ${points} points`);
+        if (state.demo) {
+          await sleep(300);
+          state.dataset = createDemoDataset(startHz, stopHz, points, state.measurementType);
+        } else if (state.controller) {
+          await state.controller.applyRfOptions();
+          state.dataset = await state.controller.scan(startHz, stopHz, points, measurementDataIndex());
+        } else {
+          throw new Error('Connect to the real device or enable demo mode first.');
+        }
+        if (!Array.isArray(state.dataset) || !state.dataset.length) {
+          throw new Error('Sweep data could not be received from the device.');
+        }
+        syncMarkersToDataset();
+        const autoMarker = resolvedMarkerIndex();
+        if (Number.isInteger(autoMarker) && state.dataset[autoMarker]) {
+          state.markerIndex = autoMarker;
+          state.previewMarkerIndex = autoMarker;
+          updateMarker(autoMarker, false);
+        } else {
+          updateSummaries();
+          drawChart();
+        }
+        renderMarkerTable();
+        await syncNanoVnaScreenFromUi({ silent: true, includeMarker: true });
+        if (!silent) log(`Sweep complete. ${state.dataset.length} data points received.`);
+        return state.dataset;
+      };
+      return preserveSweepLoop ? runner() : guardedOperation('Sweep running', runner);
+    }
+
+    async function performScan() {
+      try {
+        await runSweepOnce();
+      } catch (err) {
+        log(`Sweep error: ${err.message}`);
+        alert(err.message);
+      }
+    }
+
+    async function continuousSweepLoop(runId) {
+      if (!state.sweepLoopActive || runId !== state.sweepLoopGeneration) return;
+      if (state.sweepLoopBusy) return;
+      state.sweepLoopBusy = true;
+      refreshActionButtons();
+      try {
+        state.sweepLoopRunPromise = runSweepOnce({ silent: true, preserveSweepLoop: true });
+        await state.sweepLoopRunPromise;
+      } catch (err) {
+        log(`Continuous sweep error: ${err.message}`);
+        stopSweepLoop(true);
+        alert(err.message);
+        return;
+      } finally {
+        state.sweepLoopRunPromise = null;
+        state.sweepLoopBusy = false;
+        if (!state.sweepLoopActive || runId !== state.sweepLoopGeneration) {
+          state.sweepLoopStopping = false;
+          refreshActionButtons();
+          return;
+        }
+      }
+      const intervalMs = Math.max(200, Number(el.liveIntervalMs.value) || 1000);
+      state.sweepLoopTimer = setTimeout(() => continuousSweepLoop(runId), intervalMs);
+      refreshActionButtons();
+    }
+
+    function startContinuousSweep() {
+      if (state.generatorActive || state.generatorRestoreSweep) {
+        alert('Cannot start continuous sweep while CW / generator is active. Stop CW mode first.');
+        return;
+      }
+      if (state.sweepLoopActive || state.sweepLoopBusy || state.sweepLoopStopping) {
+        log('Continuous sweep is already running or the previous stop is still completing.');
+        return;
+      }
+      try {
+        getSweepConfig();
+      } catch (err) {
+        alert(err.message);
+        return;
+      }
+      if (!state.demo && !state.controller) {
+        alert('Connect to the real device or enable demo mode first.');
+        return;
+      }
+      stopLiveMode(true);
+      if (state.sweepLoopTimer) {
+        clearTimeout(state.sweepLoopTimer);
+        state.sweepLoopTimer = null;
+      }
+      state.sweepLoopStopping = false;
+      state.sweepLoopActive = true;
+      const runId = ++state.sweepLoopGeneration;
+      refreshActionButtons();
+      log(`Continuous sweep started. Range=${el.startMHz.value} - ${el.stopMHz.value} MHz, refresh=${Math.max(200, Number(el.liveIntervalMs.value) || 1000)} ms`);
+      continuousSweepLoop(runId);
+    }
+
+    function stopSweepLoop(silent = false) {
+      const hadPendingSweep = state.sweepLoopBusy || !!state.sweepLoopRunPromise;
+      state.sweepLoopActive = false;
+      state.sweepLoopGeneration += 1;
+      if (state.sweepLoopTimer) {
+        clearTimeout(state.sweepLoopTimer);
+        state.sweepLoopTimer = null;
+      }
+      state.sweepLoopStopping = hadPendingSweep;
+      if (!hadPendingSweep) {
+        state.sweepLoopBusy = false;
+        state.sweepLoopRunPromise = null;
+      }
+      refreshActionButtons();
+      if (!silent) {
+        log(hadPendingSweep
+          ? 'Continuous sweep is stopping. You can restart after the last active measurement finishes.'
+          : 'Continuous sweep stopped.');
+      }
+    }
+
+    async function startGenerator() {
+      if (!state.controller) {
+        throw new Error('Connect to a real device for CW output.');
+      }
+      await guardedOperation('Starting CW output', async () => {
+        stopLiveMode(true);
+        stopSweepLoop(true);
+        const sourceMHz = Number(el.manualFreqMHz.value || el.centerMHz.value || el.startMHz.value || 0);
+        const freqHz = mhzToHz(sourceMHz);
+        if (!Number.isFinite(freqHz) || freqHz <= 0) {
+          throw new Error('Enter a valid single frequency.');
+        }
+
+        let restoreCfg = null;
+        try {
+          restoreCfg = getSweepConfig();
+        } catch (_) {
+          restoreCfg = null;
+        }
+
+        if (state.generatorActive) {
+          await stopGenerator({ silent: true, force: true });
+        }
+
+        state.generatorRestoreSweep = restoreCfg;
+        state.generatorTargetHz = freqHz;
+
+        try {
+          await state.controller.applyRfOptions().catch(() => {});
+          await state.controller.startGenerator(freqHz);
+          state.generatorActive = true;
+        } catch (err) {
+          state.generatorActive = false;
+          state.generatorTargetHz = null;
+          try {
+            if (state.controller && restoreCfg) {
+              await state.controller.stopGenerator(restoreCfg);
+            }
+          } catch (_) {
+            // rollback best effort
+          }
+          state.generatorRestoreSweep = null;
+          throw err;
+        }
+
+        setStatus(true, 'CW / Generator Active', `${formatHz(freqHz)} fixed output active. This mode is not a precision lab generator; it is a NanoVNA tracking-source-like CW output.`);
+        log(`CW / generator started: ${formatHz(freqHz)}`);
+      });
+    }
+
+    async function stopGenerator(options = {}) {
+      const { silent = false, force = false } = options;
+      if (!state.generatorActive && !state.generatorRestoreSweep && !force) return;
+      await guardedOperation('Stopping CW output', async () => {
+        const restoreCfg = state.generatorRestoreSweep || (() => {
+          try {
+            return getSweepConfig();
+          } catch (_) {
+            return null;
+          }
+        })();
+
+        let stopErr = null;
+        state.generatorActive = false;
+        state.generatorTargetHz = null;
+
+        if (state.controller) {
+          try {
+            await state.controller.stopGenerator(restoreCfg);
+          } catch (err) {
+            stopErr = err;
+          }
+        }
+
+        state.generatorRestoreSweep = null;
+
+        if (state.controller && !state.demo) {
+          const synced = await syncNanoVnaScreenFromUi({ silent: true, includeMarker: false, force: true });
+          if (synced) {
+            stopErr = null;
+          }
+        }
+
+        setStatus(!!state.controller || state.demo, state.demo ? 'Demo Modu' : (state.controller ? 'Connected to Device' : 'Not connected'), state.demo ? 'Generating synthetic data.' : (state.controller ? 'Real device active. Command shell verified and ready to accept commands.' : 'Start with Web Serial or demo mode.'));
+        if (!silent) log('CW / generator stopped.');
+        if (stopErr) throw stopErr;
+      });
+    }
+
+    async function applyRfOptions() {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      if (state.generatorActive || state.generatorRestoreSweep) {
+        await stopGenerator({ silent: true, force: true });
+      }
+      if (state.demo) {
+        log(`In demo mode, RF settings are kept only in the interface. smooth=${el.smoothVal.value}, power=${el.powerVal.value}`);
+        return;
+      }
+      if (!state.controller) {
+        alert('Connect to the device or use demo mode first.');
+        return;
+      }
+      try {
+        await guardedOperation('Sending RF settings', async () => {
+          await state.controller.applyRfOptions();
+        });
+        log(`RF settings sent: smooth=${el.smoothVal.value}, power=${el.powerVal.value}`);
+      } catch (err) {
+        log(`RF setting error: ${err.message}`);
+      }
+    }
+
+    async function calibrationStep(step) {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      if (state.demo) {
+        log(`Demo modu: cal ${step}`);
+        return;
+      }
+      if (!state.controller) {
+        alert('Connect to the device for calibration.');
+        return;
+      }
+      try {
+        const lines = await guardedOperation(`Calibration (${step})`, async () => state.controller.calibrate(step));
+        log(`cal ${step} -> ${lines.join(' | ') || 'OK'}`);
+      } catch (err) {
+        log(`Calibration error (${step}): ${err.message}`);
+      }
+    }
+
+    async function saveCalibration() {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      if (state.generatorActive || state.generatorRestoreSweep) {
+        await stopGenerator({ silent: true, force: true });
+      }
+      const slot = Number(document.getElementById('saveSlot').value);
+      if (state.demo) {
+        log(`Demo modu: save ${slot}`);
+        return;
+      }
+      if (!state.controller) {
+        alert('Connect to the device first.');
+        return;
+      }
+      try {
+        const lines = await guardedOperation(`Calibration save (${slot})`, async () => state.controller.save(slot));
+        log(`save ${slot} -> ${lines.join(' | ') || 'OK'}`);
+      } catch (err) {
+        log(`Save error: ${err.message}`);
+      }
+    }
+
+    async function sendRawCommand() {
+      stopSweepLoop(true);
+      stopLiveMode(true);
+      if (state.generatorActive || state.generatorRestoreSweep) {
+        await stopGenerator({ silent: true, force: true });
+      }
+      const cmd = el.rawCommand.value.trim();
+      if (!cmd) return;
+      if (state.demo) {
+        log(`Demo modu komutu: ${cmd}`);
+        return;
+      }
+      if (!state.controller) {
+        alert('Connect to the device or switch to demo mode first.');
+        return;
+      }
+      try {
+        const lines = await guardedOperation(`Ham komut (${cmd})`, async () => state.controller.execute(cmd, 12000));
+        log(`> ${cmd}`);
+        log(lines.length ? lines.join('\n') : '[empty reply / OK]');
+      } catch (err) {
+        log(`Raw command error: ${err.message}`);
+      }
+    }
+
+    function exportChartPng() {
+      if (!state.dataset.length) {
+        alert('Generate sweep data before saving a PNG.');
+        return;
+      }
+      const filename = `nanovna_grafik_${state.mode}_${Date.now()}.png`;
+      el.chartCanvas.toBlob(blob => {
+        if (!blob) {
+          alert('PNG could not be created.');
+          return;
+        }
+        downloadBlob(blob, filename);
+        log(`Graph saved as PNG: ${filename}`);
+      }, 'image/png');
+    }
+
+    function exportChartPdf() {
+      const lang = (document.getElementById('langSelect')?.value || 'en').toLowerCase();
+      const tr = lang === 'tr';
+      if (!state.dataset.length) {
+        alert(tr ? 'PDF dışa aktarmadan önce sweep verisi oluşturun.' : 'Generate sweep data before exporting a PDF.');
+        return;
+      }
+
+      const popup = window.open('', '_blank', 'width=1280,height=900');
+      if (!popup) {
+        alert(tr ? 'PDF penceresi açılamadı. Tarayıcı açılır pencere engelini kontrol edin.' : 'PDF window could not be opened. Check the browser popup blocker.');
+        return;
+      }
+
+      const measurementText = tr
+        ? (state.measurementType === 's21' ? 'S21 / CH1 Geçiş' : 'S11 / CH0 Yansıma')
+        : measurementLabel();
+      const modeText = tr
+        ? (state.mode === 'swr' ? 'SWR' : state.mode === 'rl' ? 'Return Loss' : state.mode === 'magdb' ? (state.measurementType === 's21' ? 'S21 dB' : 'S11 dB') : state.mode === 'smith' ? 'Smith Chart' : 'Faz')
+        : modeLabel(state.mode);
+      const startText = `${Number(el.startMHz.value || 0).toFixed(3)} MHz`;
+      const stopText = `${Number(el.stopMHz.value || 0).toFixed(3)} MHz`;
+      const freqInfo = `${startText} - ${stopText}`;
+      const activeBand = el.activeBandInfo?.textContent?.trim() || (tr ? 'Özel aralık' : 'Custom range');
+      const markerText = el.markerInfo?.textContent?.trim() || '-';
+      const smithCommentText = el.smithComment?.textContent?.trim() || '-';
+      const canvasDataUrl = el.chartCanvas.toDataURL('image/png', 1.0);
+      const rows = state.dataset.slice(0, Math.min(20, state.dataset.length)).map(p => `
+        <tr>
+          <td>${formatHz(p.freq)}</td>
+          <td>${isS21Mode() ? `${p.magdb.toFixed(2)} dB` : p.swr.toFixed(2)}</td>
+          <td>${isS21Mode() ? p.mag.toFixed(4) : `${p.rl.toFixed(2)} dB`}</td>
+          <td>${p.phase.toFixed(1)}°</td>
+        </tr>`).join('');
+
+      popup.document.open();
+      popup.document.write(`<!doctype html>
+<html lang="${tr ? 'tr' : 'en'}">
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(tr ? 'NanoVNA Grafik Çıktısı' : 'NanoVNA Graph Output')}</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #1b2433; background: #fff; margin: 0; }
+    .page { padding: 8px; }
+    .head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+    .title { font-size: 24px; font-weight: 700; margin: 0 0 6px; }
+    .sub { color: #4d5d78; font-size: 12px; line-height: 1.5; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat { border: 1px solid #d6deea; border-radius: 10px; padding: 10px 12px; background: #f8fbff; }
+    .k { font-size: 11px; color: #5f6f8b; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .v { font-size: 18px; font-weight: 700; }
+    .chart { border: 1px solid #d6deea; border-radius: 10px; padding: 10px; background: #fff; }
+    .chart img { width: 100%; height: auto; display: block; }
+    .grid { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 14px; margin-top: 14px; }
+    .side { display: grid; gap: 14px; }
+    .box { border: 1px solid #d6deea; border-radius: 10px; padding: 12px; }
+    .box h3 { margin: 0 0 10px; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid #e5ebf4; padding: 6px 8px; text-align: left; }
+    th { background: #f5f8fd; }
+    .hint { margin-top: 10px; font-size: 11px; color: #5f6f8b; }
+    .comment { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="head">
+      <div>
+        <h1 class="title">${escapeHtml(tr ? 'NanoVNA Grafik Görünümü' : 'NanoVNA Graph View')}</h1>
+        <div class="sub"><strong>${escapeHtml(tr ? 'Ölçüm:' : 'Measurement:')}</strong> ${escapeHtml(measurementText)}<br><strong>${escapeHtml(tr ? 'Mod:' : 'Mode:')}</strong> ${escapeHtml(modeText)}<br><strong>${escapeHtml(tr ? 'Bant:' : 'Band:')}</strong> ${escapeHtml(activeBand)}<br><strong>${escapeHtml(tr ? 'Aralık:' : 'Range:')}</strong> ${escapeHtml(freqInfo)}</div>
+      </div>
+      <div class="sub"><strong>${escapeHtml(tr ? 'Tarih:' : 'Date:')}</strong> ${escapeHtml(new Date().toLocaleString(tr ? 'tr-TR' : 'en-US'))}<br><strong>${escapeHtml(tr ? 'Nokta:' : 'Points:')}</strong> ${escapeHtml(String(state.dataset.length))}</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="k">${escapeHtml(isS21Mode() ? (tr ? 'En Yüksek S21' : 'Highest S21') : (tr ? 'En Düşük SWR' : 'Lowest SWR'))}</div><div class="v">${escapeHtml(el.bestSwr.textContent || '-')}</div></div>
+      <div class="stat"><div class="k">${escapeHtml(tr ? 'En İyi Frekans' : 'Best Frequency')}</div><div class="v">${escapeHtml(el.bestFreq.textContent || '-')}</div></div>
+      <div class="stat"><div class="k">${escapeHtml(isS21Mode() ? (tr ? 'En Yüksek |S21|' : 'Highest |S21|') : (tr ? 'En Yüksek Return Loss' : 'Highest Return Loss'))}</div><div class="v">${escapeHtml(el.bestRl.textContent || '-')}</div></div>
+      <div class="stat"><div class="k">${escapeHtml(tr ? 'Gösterilen Mod' : 'Displayed Mode')}</div><div class="v">${escapeHtml(modeText)}</div></div>
+    </div>
+
+    <div class="chart">
+      <img src="${canvasDataUrl}" alt="${escapeHtml(tr ? 'NanoVNA grafik görünümü' : 'NanoVNA graph view')}" />
+    </div>
+
+    <div class="grid">
+      <div class="box">
+        <h3>${escapeHtml(tr ? 'İlk 20 Ölçüm' : 'First 20 Measurements')}</h3>
+        <table>
+          <thead>
+            <tr><th>${escapeHtml(tr ? 'Frekans' : 'Frequency')}</th><th>${escapeHtml(isS21Mode() ? 'S21 dB' : 'SWR')}</th><th>${escapeHtml(isS21Mode() ? '|S21|' : 'RL')}</th><th>${escapeHtml(tr ? 'Faz' : 'Phase')}</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="side">
+        <div class="box">
+          <h3>${escapeHtml(tr ? 'İşaretçi Bilgisi' : 'Marker Information')}</h3>
+          <div class="sub comment">${escapeHtml(markerText).replace(/\n/g, '<br>')}</div>
+        </div>
+        <div class="box">
+          <h3>${escapeHtml(tr ? 'Smith Chart Yorumu' : 'Smith Chart Comment')}</h3>
+          <div class="sub comment">${escapeHtml(smithCommentText).replace(/\n/g, '<br>')}</div>
+          <div class="hint">${escapeHtml(tr ? 'Tarayıcı yazdırma penceresi açılacaktır. Hedef olarak PDF seçip kaydedin.' : 'The browser print window will open. Choose PDF as the target and save it.')}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        window.print();
+      }, 250);
+    });
+  <\/script>
+</body>
+</html>`);
+      popup.document.close();
+    }
+
+    function exportCsv() {
+      if (!state.dataset.length) {
+        alert('No data to export.');
+        return;
+      }
+      const header = isS21Mode()
+        ? 'freq_hz,s21_re,s21_im,s21_mag_linear,s21_mag_db,phase_deg'
+        : 'freq_hz,s11_re,s11_im,swr,return_loss_db,phase_deg';
+      const rows = state.dataset.map(p => isS21Mode()
+        ? [
+            p.freq,
+            p.re,
+            p.im,
+            p.mag,
+            p.magdb,
+            p.phase
+          ].join(',')
+        : [
+            p.freq,
+            p.re,
+            p.im,
+            p.swr,
+            p.rl,
+            p.phase
+          ].join(','));
+      const filename = `nanovna_scan_${Date.now()}.csv`;
+      const blob = new Blob([[header].concat(rows).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      downloadBlob(blob, filename);
+      log(`CSV exported: ${filename}`);
+    }
+
+    document.getElementById('connectBtn').addEventListener('click', connectRealDevice);
+    document.getElementById('disconnectBtn').addEventListener('click', disconnectDevice);
+    document.getElementById('demoBtn').addEventListener('click', startDemoMode);
+    document.getElementById('applyBandBtn').addEventListener('click', applyBandPreset);
+    el.addCustomBandBtn.addEventListener('click', () => {
+      try {
+        addCustomBandPreset();
+      } catch (err) {
+        log(`Custom band error: ${err.message}`);
+        alert(err.message);
+      }
+    });
+    document.getElementById('applyCenterSpanBtn').addEventListener('click', () => applyCenterSpanToSweep());
+    document.getElementById('copyManualBtn').addEventListener('click', () => applyManualFrequencyToSweep());
+    document.getElementById('applyRfBtn').addEventListener('click', applyRfOptions);
+    document.getElementById('scanBtn').addEventListener('click', performScan);
+    document.getElementById('continuousSweepStartBtn').addEventListener('click', startContinuousSweep);
+    document.getElementById('continuousSweepStopBtn').addEventListener('click', () => stopSweepLoop());
+    el.measurementType.addEventListener('change', () => {
+      state.measurementType = el.measurementType.value === 's21' ? 's21' : 's11';
+      state.dataset = [];
+      state.markerIndex = 0;
+      updateMeasurementUi();
+      updateLiveSummary(null);
+      updateSummaries();
+      drawChart();
+      persistSettings(false);
+      log(`Measurement type changed: ${measurementLabel()}. Run a new scan to get fresh data.`);
+      syncNanoVnaScreenFromUi({ silent: true, includeMarker: false });
+    });
+
+    document.getElementById('readSingleBtn').addEventListener('click', async () => {
+      try {
+        await measureSinglePoint();
+      } catch (err) {
+        log(`Single-point error: ${err.message}`);
+        alert(err.message);
+      }
+    });
+    document.getElementById('liveStartBtn').addEventListener('click', startLiveMode);
+    document.getElementById('liveStopBtn').addEventListener('click', () => stopLiveMode());
+    el.startGeneratorBtn.addEventListener('click', async () => {
+      try {
+        await startGenerator();
+      } catch (err) {
+        log(`CW start error: ${err.message}`);
+        alert(err.message);
+      }
+    });
+    el.stopGeneratorBtn.addEventListener('click', async () => {
+      try {
+        await stopGenerator({ force: true });
+      } catch (err) {
+        log(`CW stop error: ${err.message}`);
+        alert(err.message);
+      }
+    });
+    document.getElementById('sendRawBtn').addEventListener('click', sendRawCommand);
+    document.getElementById('exportCsvBtn').addEventListener('click', exportCsv);
+    el.chartPdfBtn.addEventListener('click', exportChartPdf);
+    el.chartPngBtn.addEventListener('click', exportChartPng);
+    el.saveSettingsBtn.addEventListener('click', () => persistSettings(true));
+    el.syncScreenBtn.addEventListener('click', async () => {
+      const ok = await syncNanoVnaScreenFromUi({ silent: false, includeMarker: true, force: true });
+      if (!ok && !state.controller) alert('Connect to the real NanoVNA device first.');
+    });
+    document.getElementById('clearLogBtn').addEventListener('click', () => { el.logBox.textContent = ''; });
+
+    document.getElementById('calOpenBtn').addEventListener('click', () => calibrationStep('open'));
+    document.getElementById('calShortBtn').addEventListener('click', () => calibrationStep('short'));
+    document.getElementById('calLoadBtn').addEventListener('click', () => calibrationStep('load'));
+    document.getElementById('calThruBtn').addEventListener('click', () => calibrationStep('thru'));
+    document.getElementById('calDoneBtn').addEventListener('click', () => calibrationStep('done'));
+    document.getElementById('calResetBtn').addEventListener('click', () => calibrationStep('reset'));
+    document.getElementById('saveCalBtn').addEventListener('click', saveCalibration);
+
+    document.querySelectorAll('#modeGroup button[data-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        document.querySelectorAll('#modeGroup button[data-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.mode = btn.dataset.mode;
+        if (state.mode === 'smith' && !isS21Mode() && state.dataset.length) {
+          const markerPoint = currentMarkerPoint();
+          if (markerPoint && Number.isInteger(state.markerIndex)) {
+            updateMarker(state.markerIndex, false);
+          }
+        } else {
+          drawChart();
+        }
+        persistSettings(false);
+        syncNanoVnaScreenFromUi({ silent: true, includeMarker: true });
+      });
+    });
+
+    el.chartCanvas.addEventListener('mousemove', (ev) => {
+      if (!state.dataset.length) return;
+      const idx = nearestPointIndex(ev.clientX, ev.clientY);
+      if (!Number.isInteger(idx) || !state.dataset[idx]) return;
+      updateMarker(idx, false);
+    });
+
+    el.chartCanvas.addEventListener('click', async (ev) => {
+      if (!state.dataset.length) return;
+      const idx = nearestPointIndex(ev.clientX, ev.clientY);
+      if (!Number.isInteger(idx) || !state.dataset[idx]) return;
+      state.previewMarkerIndex = idx;
+      state.markerIndex = idx;
+      updateMarker(idx, false);
+      const ok = addMarkerAtIndex(idx, { fromClick: true });
+      if (ok) {
+        await syncNanoVnaScreenFromUi({ silent: true, includeMarker: true, force: true });
+      }
+    });
+    el.chartCanvas.addEventListener('mouseleave', () => {
+      if (!state.dataset.length) return;
+      const fallback = resolvedMarkerIndex();
+      if (Number.isInteger(fallback) && state.dataset[fallback]) {
+        state.previewMarkerIndex = fallback;
+        state.markerIndex = fallback;
+        updateMarker(fallback, false);
+      } else {
+        drawChart();
+      }
+    });
+
+    if (el.addMarkerBtn) {
+      el.addMarkerBtn.addEventListener('click', () => addCurrentMarker());
+    }
+    if (el.clearMarkersBtn) {
+      el.clearMarkersBtn.addEventListener('click', () => clearAllMarkers());
+    }
+    if (el.markerRows) {
+      el.markerRows.addEventListener('click', ev => {
+        const row = ev.target?.closest?.('tr[data-marker-slot]');
+        if (!row) return;
+        activateMarkerSlot(Number(row.dataset.markerSlot));
+      });
+    }
+    if (el.limitMaskEnabled) {
+      el.limitMaskEnabled.addEventListener('change', () => {
+        state.limitMaskEnabled = !!el.limitMaskEnabled.checked;
+        persistSettings(false);
+        drawChart();
+      });
+    }
+    if (el.limitMaskSwr) {
+      el.limitMaskSwr.addEventListener('change', () => {
+        state.limitMaskSwr = limitMaskThreshold();
+        el.limitMaskSwr.value = state.limitMaskSwr.toFixed(1);
+        persistSettings(false);
+        drawChart();
+      });
+      el.limitMaskSwr.addEventListener('input', () => {
+        state.limitMaskSwr = limitMaskThreshold();
+        drawChart();
+      });
+    }
+
+
+    el.bandPreset.addEventListener('change', () => applyBandPreset(true));
+    el.startMHz.addEventListener('change', () => { syncDerivedFrequenciesFromSweep(); updateGeneratorUi(); });
+    el.stopMHz.addEventListener('change', () => { syncDerivedFrequenciesFromSweep(); updateGeneratorUi(); });
+    el.centerMHz.addEventListener('change', () => { applyCenterSpanToSweep(true); updateGeneratorUi(); });
+    el.spanKHz.addEventListener('change', () => { applyCenterSpanToSweep(true); updateGeneratorUi(); });
+    el.manualFreqMHz.addEventListener('change', () => {
+      el.centerMHz.value = el.manualFreqMHz.value;
+      updateGeneratorUi();
+    });
+    el.customBandStartMHz.addEventListener('change', () => {
+      if (Number(el.customBandStopMHz.value) <= Number(el.customBandStartMHz.value)) {
+        el.customBandStopMHz.value = (Number(el.customBandStartMHz.value) + 0.350).toFixed(3);
+      }
+    });
+    el.customBandStopMHz.addEventListener('change', () => {
+      if (Number(el.customBandStopMHz.value) <= Number(el.customBandStartMHz.value)) {
+        el.customBandStartMHz.value = Math.max(0.001, Number(el.customBandStopMHz.value) - 0.350).toFixed(3);
+      }
+    });
+
+    const trackedInputs = [
+      el.bandPreset, el.startMHz, el.stopMHz, el.manualFreqMHz, el.centerMHz, el.spanKHz,
+      el.points, el.smoothVal, el.powerVal, el.liveIntervalMs, el.livePoints,
+      el.customBandName, el.customBandStartMHz, el.customBandStopMHz, el.rawCommand,
+      document.getElementById('saveSlot'), el.baudRate, el.deviceFilter, el.syncDeviceScreen,
+      el.limitMaskEnabled, el.limitMaskSwr
+    ];
+    trackedInputs.forEach(node => {
+      if (!node) return;
+      node.addEventListener('change', () => persistSettings(false));
+      node.addEventListener('input', () => persistSettings(false));
+    });
+    window.addEventListener('beforeunload', () => persistSettings(false));
+
+    populateBands();
+    const restored = restoreSettings();
+    if (!restored) {
+      syncDerivedFrequenciesFromSweep();
+    }
+    state.limitMaskEnabled = !!el.limitMaskEnabled?.checked;
+    state.limitMaskSwr = limitMaskThreshold();
+    updateLiveSummary(null);
+    updateSummaries();
+    updateMeasurementUi();
+    drawChart();
+      updateHeroStatus();
+    window.addEventListener('resize', () => drawChart());
+    updateGeneratorUi();
+    refreshActionButtons();
+
+    window.addEventListener('error', ev => {
+      const message = ev?.error?.message || ev.message || 'Bilinmeyen hata';
+      log(`Genel hata: ${message}`);
+    });
+
+    window.addEventListener('unhandledrejection', ev => {
+      const reason = ev?.reason?.message || ev?.reason || 'Unknown promise error';
+      log(`Promise error: ${reason}`);
+    });
+
+    log('Interface ready. Use demo mode or a real NanoVNA connection for single frequency, sweep, continuous sweep, and live reading.');
+  </script>
+
+
+  <script>
+    (() => {
+      const LANG_KEY = 'nanovnaUiLang';
+      const pairs = [["Language", "Dil"], ["NanoVNA Advanced HTML Control Panel", "NanoVNA Gelişmiş HTML Kontrol Paneli"], ["SWR, Return Loss, and Phase tracking; common amateur band presets; manual frequency entry; calibration workflow; chart view; raw command sending; and CSV export. It connects to a real device in a browser that supports Web Serial, and can also run in demo mode when needed.", "SWR, Return Loss ve Faz takibi; yaygın amatör bant önayarları; manuel frekans girişi; kalibrasyon akışı; grafik görünümü; ham komut gönderimi; ve CSV dışa aktarma. Web Serial destekleyen bir tarayıcıda gerçek cihaza bağlanabilir ve gerektiğinde demo modunda da çalışabilir."], ["S11 / S21 based measurement and graph tools", "S11 / S21 tabanlı ölçüm ve grafik araçları"], ["Amateur band presets", "Amatör bant önayarları"], ["Calibration commands", "Kalibrasyon komutları"], ["Real-time live reading", "Gerçek zamanlı canlı okuma"], ["Manual start / stop / single frequency", "Manuel başlat / durdur / tek frekans"], ["Connection", "Bağlantı"], ["Not connected", "Bağlı değil"], ["Start with Web Serial or demo mode.", "Web Serial veya demo moduyla başlayın."], ["Baud Rate", "Baud Hızı"], ["Port Filter", "Port Filtresi"], ["All ports", "Tüm portlar"], ["Connect to Device", "Cihaza Bağlan"], ["Disconnect", "Bağlantıyı Kes"], ["Demo Mode", "Demo Modu"], ["Frequency and Bands", "Frekans ve Bantlar"], ["Amateur Band Preset", "Amatör Bant Önayarı"], ["Custom Band Name", "Özel Bant Adı"], ["Custom Start (MHz)", "Özel Başlangıç (MHz)"], ["Custom Stop (MHz)", "Özel Bitiş (MHz)"], ["Add Custom Band", "Özel Bant Ekle"], ["You can add your own start and stop frequency range to the Amateur Band Preset list.", "Kendi başlangıç ve bitiş frekans aralığınızı Amatör Bant Önayarı listesine ekleyebilirsiniz."], ["Start (MHz)", "Başlangıç (MHz)"], ["Stop (MHz)", "Bitiş (MHz)"], ["Single Frequency (MHz)", "Tek Frekans (MHz)"], ["Center (MHz)", "Merkez (MHz)"], ["Span (kHz)", "Açıklık (kHz)"], ["Point Count", "Nokta Sayısı"], ["Measurement Type", "Ölçüm Türü"], ["S11 / CH0 Reflection", "S11 / CH0 Yansıma"], ["S21 / CH1 Transmission", "S21 / CH1 Geçiş"], ["In S21 mode, data is read from CH1. You can also start single-frequency CW output below if needed.", "S21 modunda veri CH1 üzerinden okunur. Gerekirse aşağıdan tek frekanslı CW çıkışını da başlatabilirsiniz."], ["Apply Band", "Bandı Uygula"], ["Apply Center/Span", "Merkez/Açıklığı Uygula"], ["Apply Single Frequency", "Tek Frekansı Uygula"], ["Send RF Settings", "RF Ayarlarını Gönder"], ["Start Sweep", "Sweep Başlat"], ["Start Continuous Sweep", "Sürekli Sweep Başlat"], ["Stop Continuous Sweep", "Sürekli Sweep Durdur"], ["Selected band:", "Seçilen bant:"], ["Continuous Sweep Status:", "Sürekli Sweep Durumu:"], ["Continuous sweep mode repeatedly scans the selected start/stop range using the refresh interval below.", "Sürekli sweep modu, aşağıdaki yenileme aralığını kullanarak seçili başlangıç/bitiş aralığını tekrar tekrar tarar."], ["Live / Single Frequency Measurement", "Canlı / Tek Frekans Ölçümü"], ["Refresh Interval (ms)", "Yenileme Aralığı (ms)"], ["Narrow Scan Points", "Dar Tarama Noktası"], ["Read Single Point", "Tek Nokta Oku"], ["Start Live", "Canlı Başlat"], ["Stop Live", "Canlı Durdur"], ["Start CW / Generator", "CW / Jeneratör Başlat"], ["Stop CW / Generator", "CW / Jeneratör Durdur"], ["CW Target Frequency", "CW Hedef Frekansı"], ["RF Output", "RF Çıkışı"], ["Passive", "Pasif"], ["Active", "Aktif"], ["Sweep Restore", "Sweep Geri Yükleme"], ["Ready", "Hazır"], ["Saved", "Kaydedildi"], ["Operating Mode", "Çalışma Şekli"], ["Single-frequency CW", "Tek frekans CW"], ["Single-frequency CW (active)", "Tek frekans CW (aktif)"], ["Live Frequency", "Canlı Frekans"], ["Live SWR", "Canlı SWR"], ["Live RL", "Canlı RL"], ["Live Phase", "Canlı Faz"], ["Live S21", "Canlı S21"], ["Live |S21|", "Canlı |S21|"], ["Calibration", "Kalibrasyon"], ["Save Slot", "Kayıt Yuvası"], ["Save Calibration", "Kalibrasyonu Kaydet"], ["Raw Command / Advanced Control", "Ham Komut / Gelişmiş Kontrol"], ["Command", "Komut"], ["Send Command", "Komut Gönder"], ["Export CSV", "CSV Dışa Aktar"], ["Clear Log", "Logu Temizle"], ["Graph View", "Grafik Görünümü"], ["Change graph modes, inspect markers, use Smith Chart, and export the current view as PDF or PNG.", "Grafik modu değiştirilebilir. Marker bilgisini görmek için grafiğin üzerine gelin."], ["Phase", "Faz"], ["Export PDF", "PDF Dışa Aktar"], ["Save PNG", "PNG Kaydet"], ["Save Settings", "Ayarları Kaydet"], ["Sync NanoVNA Screen", "NanoVNA Ekranını Eşitle"], ["Auto sync", "Otomatik Eşitle"], ["Lowest SWR", "En Düşük SWR"], ["Best Frequency", "En İyi Frekans"], ["Highest Return Loss", "En Yüksek Return Loss"], ["Highest S21", "En Yüksek S21"], ["Highest |S21|", "En Yüksek |S21|"], ["Marker", "İşaretçi"], ["No data yet. Start a sweep or run demo mode.", "Henüz veri yok. Bir sweep başlatın veya demo modunu çalıştırın."], ["Smith Chart Comment:", "Smith Chart Yorumu:"], ["First 10 Measurements", "İlk 10 Ölçüm"], ["Frequency", "Frekans"], ["Operation in progress...", "İşlem sürüyor..."], ["Generating synthetic data.", "Sentetik veri üretiliyor."], ["Real device active. Command shell verified and ready to accept commands.", "Gerçek cihaz aktif. Komut kabuğu doğrulandı ve komut almaya hazır."], ["Protection: This shortcut is blocked.", "Koruma: Bu kısayol engellendi."], ["Soft protection enabled: copy and source-view shortcuts are restricted.", "Yumuşak koruma etkin: kopyalama ve kaynak görüntüleme kısayolları kısıtlandı."], ["Interface ready. Use demo mode or a real NanoVNA connection for single frequency, sweep, continuous sweep, and live reading.", "Arayüz hazır. Tek frekans, sweep, sürekli sweep ve canlı okuma için demo modunu veya gerçek NanoVNA bağlantısını kullanın."], ["General error:", "Genel hata:"], ["Promise error:", "Promise hatası:"], ["Displayed Mode", "Gösterilen Mod"], ["Marker Information", "İşaretçi Bilgisi"], ["Date:", "Tarih:"], ["Point:", "Nokta:"], ["NanoVNA Graph View", "NanoVNA Grafik Görünümü"], ["Unknown promise error", "Bilinmeyen promise hatası"], ["Unknown error", "Bilinmeyen hata"], ["Stopped", "Durduruldu"], ["Running", "Çalışıyor"], ["Stopping", "Kapanıyor"], ["Smith Chart is available only for ", "Smith Chart yalnızca "], [" measurements.", " ölçümleri için kullanılabilir."], ["Marker data is not sufficient to estimate impedance.", "Marker verisi empedansı tahmin etmek için yeterli değil."], ["S11 / reflection", "S11 / yansıma"], ["Markers 1-5", "Marker 1-5"], ["Add Marker", "Marker Ekle"], ["Clear Markers", "Markerları Temizle"], ["Move over the graph to preview a point. Click once to add/select a marker. Add Marker also stores the current preview. Deltas are referenced to M1.", "Aktif markerı taşımak için grafiğe tıklayın. Fark sütunları M1 referanslıdır."], ["Marker", "Marker"], ["ΔFreq vs M1", "M1'e Göre ΔFrekans"], ["dB", "dB"], ["ΔdB vs M1", "M1'e Göre ΔdB"], ["ΔPhase vs M1", "M1'e Göre ΔFaz"], ["Band Min/Max Finder", "Bant İçi Min/Max Bulucu"], ["Lowest SWR in band", "Banttaki En Düşük SWR"], ["Best RL in band", "Banttaki En İyi RL"], ["Best S21 in band", "Banttaki En İyi S21"], ["Limit Mask", "Limit Maskesi"], ["Highlight mask", "Maskeyi Vurgula"], ["SWR limit", "SWR sınırı"], ["Shows SWR points above the threshold in red.", "Eşik üstündeki SWR noktalarını kırmızı gösterir."], ["Reference", "Referans"], ["No marker data yet.", "Henüz marker verisi yok."], ["Marker table is empty. Hover over the chart and click once, or use Add Marker to store up to M5.", "Marker tablosu boş. Grafiğin üzerinde istediğiniz noktaya gelin ve M5'e kadar marker ekleyin."], ["Run S11 sweep to populate this field.", "Bu alanı doldurmak için S11 sweep çalıştırın."], ["Run S21 sweep to populate this field.", "Bu alanı doldurmak için S21 sweep çalıştırın."], ["Markers reset to M1.", "Markerlar M1'e sıfırlandı."], ["Markers cleared.", "Markerlar temizlendi."], ["Up to 5 markers are supported.", "En fazla 5 marker desteklenir."], [" selected.", " seçildi."], [" added at ", " frekansına eklendi: "], ["Frequency (MHz)", "Frekans (MHz)"]];
+      const enToTr = Object.fromEntries(pairs);
+      const trToEn = Object.fromEntries(pairs.map(([en, tr]) => [tr, en]));
+      let currentLang = localStorage.getItem(LANG_KEY) || 'en';
+      let translating = false;
+
+      function swapExact(value, lang) {
+        if (!value) return value;
+        const table = lang === 'tr' ? enToTr : trToEn;
+        return table[value] || value;
+      }
+
+      function translatePattern(text, lang) {
+        if (!text || !text.trim()) return text;
+        let out = text;
+
+        if (lang === 'tr') {
+          out = out.replace(/^Selected band:/, 'Seçilen bant:');
+          out = out.replace(/^Continuous Sweep Status:\s*Stopped$/, 'Sürekli Sweep Durumu: Durduruldu');
+          out = out.replace(/^Continuous Sweep Status:\s*Running$/, 'Sürekli Sweep Durumu: Çalışıyor');
+          out = out.replace(/^Continuous Sweep Status:\s*Stopping$/, 'Sürekli Sweep Durumu: Kapanıyor');
+          out = out.replace(/\bReady\b/g, 'Hazır');
+          out = out.replace(/\bSaved\b/g, 'Kaydedildi');
+          out = out.replace(/\bPassive\b/g, 'Pasif');
+          out = out.replace(/\bActive\b/g, 'Aktif');
+          out = out.replace(/(\d[\d.,]*\s*(?:Hz|kHz|MHz|GHz))\s*·\s*Ready/g, '$1 · Hazır');
+        } else {
+          out = out.replace(/^Seçilen bant:/, 'Selected band:');
+          out = out.replace(/^Sürekli Sweep Durumu:\s*Durduruldu$/, 'Continuous Sweep Status: Stopped');
+          out = out.replace(/^Sürekli Sweep Durumu:\s*Çalışıyor$/, 'Continuous Sweep Status: Running');
+          out = out.replace(/^Sürekli Sweep Durumu:\s*Kapanıyor$/, 'Continuous Sweep Status: Stopping');
+          out = out.replace(/\bHazır\b/g, 'Ready');
+          out = out.replace(/\bKaydedildi\b/g, 'Saved');
+          out = out.replace(/\bPasif\b/g, 'Passive');
+          out = out.replace(/\bAktif\b/g, 'Active');
+          out = out.replace(/(\d[\d.,]*\s*(?:Hz|kHz|MHz|GHz))\s*·\s*Hazır/g, '$1 · Ready');
+        }
+
+        const exact = swapExact(out.trim(), lang);
+        if (exact !== out.trim()) {
+          const lead = out.match(/^\s*/)[0];
+          const tail = out.match(/\s*$/)[0];
+          out = lead + exact + tail;
+        }
+        return out;
+      }
+
+      function translateTextNode(node) {
+        if (!node || !node.nodeValue) return;
+        const original = node.nodeValue;
+        const translated = translatePattern(original, currentLang);
+        if (translated !== original) node.nodeValue = translated;
+      }
+
+      function translateElementText(root=document.body) {
+        if (!root) return;
+        translating = true;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!node.parentElement) return NodeFilter.FILTER_REJECT;
+            const tag = node.parentElement.tagName;
+            if (['SCRIPT', 'STYLE'].includes(tag)) return NodeFilter.FILTER_REJECT;
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(translateTextNode);
+
+        document.title = currentLang === 'tr' ? 'NanoVNA Gelişmiş Kontrol' : 'NanoVNA Advanced Control';
+        document.documentElement.lang = currentLang;
+        const langLabel = document.getElementById('langLabel');
+        if (langLabel) langLabel.textContent = currentLang === 'tr' ? 'Dil' : 'Language';
+        const langSelect = document.getElementById('langSelect');
+        if (langSelect) {
+          [...langSelect.options].forEach(opt => {
+            if (opt.value === 'en') opt.textContent = 'English';
+            if (opt.value === 'tr') opt.textContent = 'Türkçe';
+          });
+        }
+        translating = false;
+      }
+
+      function applyLanguage(lang) {
+        currentLang = lang === 'tr' ? 'tr' : 'en';
+        localStorage.setItem(LANG_KEY, currentLang);
+        const select = document.getElementById('langSelect');
+        if (select && select.value !== currentLang) select.value = currentLang;
+        translateElementText(document.body);
+      }
+
+      const observer = new MutationObserver(mutations => {
+        if (translating) return;
+        for (const mutation of mutations) {
+          if (mutation.type === 'characterData') {
+            translateTextNode(mutation.target);
+          } else if (mutation.type === 'childList') {
+            mutation.addedNodes.forEach(node => {
+              if (node.nodeType === Node.TEXT_NODE) {
+                translateTextNode(node);
+              } else if (node.nodeType === Node.ELEMENT_NODE) {
+                translateElementText(node);
+              }
+            });
+          }
+        }
+      });
+
+      window.addEventListener('DOMContentLoaded', () => {
+        const select = document.getElementById('langSelect');
+        if (select) {
+          select.value = currentLang;
+          select.addEventListener('change', () => applyLanguage(select.value));
+        }
+        applyLanguage(currentLang);
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      });
+
+      window.applyNanoVNALanguage = applyLanguage;
+    })();
+  </script>
+
+
+  <script>
+    (() => {
+      document.body.classList.add('soft-protected');
+
+      function isEditableTarget(target) {
+        return !!(target && target.closest && target.closest('input, textarea, [contenteditable="true"]'));
+      }
+
+      function stopEvent(ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return false;
+      }
+
+      ['copy', 'cut', 'contextmenu', 'dragstart'].forEach(type => {
+        document.addEventListener(type, ev => {
+          if (isEditableTarget(ev.target)) return;
+          stopEvent(ev);
+        }, true);
+      });
+
+      document.addEventListener('selectstart', ev => {
+        if (isEditableTarget(ev.target)) return;
+        stopEvent(ev);
+      }, true);
+
+      document.addEventListener('keydown', ev => {
+        const key = (ev.key || '').toLowerCase();
+        const combo = ev.ctrlKey || ev.metaKey;
+        const editable = isEditableTarget(ev.target);
+        const blocked = (
+          ev.key === 'F12' ||
+          (combo && ev.shiftKey && ['i', 'j', 'c'].includes(key)) ||
+          (combo && ['u'].includes(key)) ||
+          (!editable && combo && ['c', 'a', 'x'].includes(key))
+        );
+        if (blocked) {
+          stopEvent(ev);
+          try {
+            if (typeof log === 'function') log('Protection: This shortcut is blocked.');
+          } catch (_) {}
+        }
+      }, true);
+
+      try {
+        if (typeof log === 'function') log('Soft protection enabled: copy and source-view shortcuts are restricted.');
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
